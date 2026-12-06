@@ -25,7 +25,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import com.ordeliduarte.walksound.player.PlayerViewModel
 
 private enum class Tab(val label: String, val icon: ImageVector, val soon: String) {
-    Inicio("Início", Icons.Default.Home, "Continuar ouvindo e suas playlists"),
+    Inicio("Início", Icons.Default.Home, ""),
     Buscar("Buscar", Icons.Default.Search, ""),
     Biblioteca("Biblioteca", Icons.AutoMirrored.Filled.List, "Suas músicas baixadas"),
     Conversas("Conversas", Icons.Default.Email, "Chat e playlists em conjunto")
@@ -34,7 +34,7 @@ private enum class Tab(val label: String, val icon: ImageVector, val soon: Strin
 @Composable
 fun WalkSoundApp(vm: PlayerViewModel) {
     WalkSoundTheme {
-        var tab by remember { mutableStateOf(Tab.Buscar) }
+        var tab by remember { mutableStateOf(Tab.Inicio) }
         var expanded by remember { mutableStateOf(false) }
 
         Box(Modifier.fillMaxSize()) {
@@ -56,10 +56,10 @@ fun WalkSoundApp(vm: PlayerViewModel) {
                 }
             ) { padding ->
                 Box(Modifier.fillMaxSize().padding(padding)) {
-                    if (tab == Tab.Buscar) {
-                        SearchScreen(vm)
-                    } else {
-                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    when (tab) {
+                        Tab.Inicio -> HomeScreen(vm)
+                        Tab.Buscar -> SearchScreen(vm)
+                        else -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                             Text("${tab.label}\nEm breve: ${tab.soon}")
                         }
                     }

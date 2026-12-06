@@ -1,5 +1,6 @@
 package com.ordeliduarte.walksound.player
 
+import android.app.PendingIntent
 import android.content.Intent
 import android.net.Uri
 import androidx.media3.common.AudioAttributes
@@ -12,6 +13,7 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
+import com.ordeliduarte.walksound.MainActivity
 import com.ordeliduarte.walksound.data.AudioFetcher
 import com.ordeliduarte.walksound.data.WalkDownloader
 import java.io.IOException
@@ -55,7 +57,19 @@ class PlaybackService : MediaSessionService() {
             .setWakeMode(C.WAKE_MODE_NETWORK)
             .build()
 
-        session = MediaSession.Builder(this, player).build()
+        // Tocar na notificação abre o WalkSound
+        val openApp = PendingIntent.getActivity(
+            this,
+            0,
+            Intent(this, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
+            },
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        )
+
+        session = MediaSession.Builder(this, player)
+            .setSessionActivity(openApp)
+            .build()
     }
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = session

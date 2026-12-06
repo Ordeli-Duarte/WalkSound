@@ -8,3 +8,9 @@ data class Track(
     val durationSec: Long,
     val thumbnail: String?
 )
+
+/** Uma playlist montada pelo app a partir do seu gosto. */
+data class Mix(
+    val name: String,
+    val tracks: List<Track>
+)
