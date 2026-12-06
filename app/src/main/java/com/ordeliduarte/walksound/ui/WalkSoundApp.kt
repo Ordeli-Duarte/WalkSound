@@ -1,6 +1,7 @@
 package com.ordeliduarte.walksound.ui
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
@@ -21,37 +22,52 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import com.ordeliduarte.walksound.player.PlayerViewModel
 
 private enum class Tab(val label: String, val icon: ImageVector, val soon: String) {
     Inicio("Início", Icons.Default.Home, "Continuar ouvindo e suas playlists"),
-    Buscar("Buscar", Icons.Default.Search, "Pesquisar músicas e importar por link"),
+    Buscar("Buscar", Icons.Default.Search, ""),
     Biblioteca("Biblioteca", Icons.AutoMirrored.Filled.List, "Suas músicas baixadas"),
     Conversas("Conversas", Icons.Default.Email, "Chat e playlists em conjunto")
 }
 
 @Composable
-fun WalkSoundApp() {
+fun WalkSoundApp(vm: PlayerViewModel) {
     WalkSoundTheme {
-        var tab by remember { mutableStateOf(Tab.Inicio) }
-        Scaffold(
-            bottomBar = {
-                NavigationBar {
-                    Tab.entries.forEach { t ->
-                        NavigationBarItem(
-                            selected = tab == t,
-                            onClick = { tab = t },
-                            icon = { Icon(t.icon, contentDescription = t.label) },
-                            label = { Text(t.label) }
-                        )
+        var tab by remember { mutableStateOf(Tab.Buscar) }
+        var expanded by remember { mutableStateOf(false) }
+
+        Box(Modifier.fillMaxSize()) {
+            Scaffold(
+                bottomBar = {
+                    Column {
+                        MiniPlayer(vm) { expanded = true }
+                        NavigationBar {
+                            Tab.entries.forEach { t ->
+                                NavigationBarItem(
+                                    selected = tab == t,
+                                    onClick = { tab = t },
+                                    icon = { Icon(t.icon, contentDescription = t.label) },
+                                    label = { Text(t.label) }
+                                )
+                            }
+                        }
+                    }
+                }
+            ) { padding ->
+                Box(Modifier.fillMaxSize().padding(padding)) {
+                    if (tab == Tab.Buscar) {
+                        SearchScreen(vm)
+                    } else {
+                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            Text("${tab.label}\nEm breve: ${tab.soon}")
+                        }
                     }
                 }
             }
-        ) { padding ->
-            Box(
-                modifier = Modifier.fillMaxSize().padding(padding),
-                contentAlignment = Alignment.Center
-            ) {
-                Text("${tab.label}\nEm breve: ${tab.soon}")
+
+            if (expanded && vm.hasMedia) {
+                FullPlayer(vm) { expanded = false }
             }
         }
     }

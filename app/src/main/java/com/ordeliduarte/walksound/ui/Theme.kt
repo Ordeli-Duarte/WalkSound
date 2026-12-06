@@ -24,6 +24,7 @@ fun WalkSoundTheme(
 ) {
     val colors = darkColorScheme(
         primary = accent,
+        onPrimary = Color.White,
         background = background,
         surface = background,
         onBackground = Color.White,
