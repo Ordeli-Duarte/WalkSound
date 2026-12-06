@@ -47,13 +47,13 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
         prefs.edit().putString("theme", mode.key).apply()
     }
 
-    fun setAccent(color: Color) {
+    fun updateAccent(color: Color) {
         accent = color
         prefs.edit().putInt("accent", color.toArgb()).apply()
     }
 
     /** O idioma é aplicado pela tela (recreate) logo depois de salvar. */
-    fun setLanguage(code: String) {
+    fun updateLanguage(code: String) {
         language = code
         prefs.edit().putString("language", code).apply()
     }

@@ -292,7 +292,7 @@ private fun AppearancePage(settings: SettingsViewModel, onBack: () -> Unit) {
             languages.forEach { (code, label) ->
                 OptionRow(settings.language == code, label) {
                     if (settings.language != code) {
-                        settings.setLanguage(code)
+                        settings.updateLanguage(code)
                         activity?.recreate()
                     }
                 }
@@ -331,7 +331,7 @@ private fun AppearancePage(settings: SettingsViewModel, onBack: () -> Unit) {
                                 .size(44.dp)
                                 .clip(CircleShape)
                                 .background(color)
-                                .clickable { settings.setAccent(color) },
+                                .clickable { settings.updateAccent(color) },
                             contentAlignment = Alignment.Center
                         ) {
                             if (settings.accent == color) {
