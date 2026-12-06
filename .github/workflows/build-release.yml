@@ -1,0 +1,79 @@
+name: Compilar e publicar APK
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Definir versão
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            echo "VERSION_NAME=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
+          else
+            echo "VERSION_NAME=0.0.0-teste" >> "$GITHUB_ENV"
+          fi
+          echo "VERSION_CODE=${{ github.run_number }}" >> "$GITHUB_ENV"
+
+      - name: Aplicar logo (se branding/logo.png existir)
+        run: |
+          if [ -f branding/logo.png ]; then
+            rm -rf app/src/main/res/mipmap-anydpi-v26
+            for item in mdpi:48 hdpi:72 xhdpi:96 xxhdpi:144 xxxhdpi:192; do
+              dir="${item%%:*}"; size="${item##*:}"
+              mkdir -p "app/src/main/res/mipmap-$dir"
+              convert branding/logo.png -resize "${size}x${size}" "app/src/main/res/mipmap-$dir/ic_launcher.png"
+            done
+            echo "Logo aplicada."
+          else
+            echo "Sem branding/logo.png: usando o ícone provisório."
+          fi
+
+      - name: Preparar chave de assinatura (se existir)
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/walksound.jks"
+            echo "KEYSTORE_PATH=$RUNNER_TEMP/walksound.jks" >> "$GITHUB_ENV"
+          fi
+
+      - name: Compilar
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: gradle assembleRelease --no-daemon
+
+      - name: Renomear APK
+        run: mv app/build/outputs/apk/release/app-release.apk WalkSound.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: WalkSound-apk
+          path: WalkSound.apk
+
+      - name: Publicar na seção Releases
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: WalkSound ${{ github.ref_name }}
+          files: WalkSound.apk
+          generate_release_notes: true
