@@ -1,5 +1,7 @@
 package com.ordeliduarte.walksound.ui
 
+import androidx.activity.compose.BackHandler
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -17,25 +19,35 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import com.ordeliduarte.walksound.R
 import com.ordeliduarte.walksound.player.PlayerViewModel
+import com.ordeliduarte.walksound.settings.SettingsViewModel
 
-private enum class Tab(val label: String, val icon: ImageVector, val soon: String) {
-    Inicio("Início", Icons.Default.Home, ""),
-    Buscar("Buscar", Icons.Default.Search, ""),
-    Biblioteca("Biblioteca", Icons.AutoMirrored.Filled.List, "Suas músicas baixadas"),
-    Conversas("Conversas", Icons.Default.Email, "Chat e playlists em conjunto")
+private enum class Tab(@StringRes val label: Int, val icon: ImageVector, @StringRes val soon: Int?) {
+    Inicio(R.string.tab_home, Icons.Default.Home, null),
+    Buscar(R.string.tab_search, Icons.Default.Search, null),
+    Biblioteca(R.string.tab_library, Icons.AutoMirrored.Filled.List, R.string.soon_library),
+    Conversas(R.string.tab_chats, Icons.Default.Email, R.string.soon_chats)
 }
 
 @Composable
-fun WalkSoundApp(vm: PlayerViewModel) {
-    WalkSoundTheme {
-        var tab by remember { mutableStateOf(Tab.Inicio) }
-        var expanded by remember { mutableStateOf(false) }
+fun WalkSoundApp(vm: PlayerViewModel, settings: SettingsViewModel, onPickPhoto: () -> Unit) {
+    WalkSoundTheme(mode = settings.themeMode, accent = settings.accent) {
+        var tab by rememberSaveable { mutableStateOf(Tab.Inicio) }
+        var page by rememberSaveable { mutableStateOf<SettingsPage?>(null) }
+        var expanded by rememberSaveable { mutableStateOf(false) }
+
+        // Voltar dentro das configurações: sub-tela -> menu -> início
+        BackHandler(enabled = page != null) {
+            page = if (page == SettingsPage.Main) null else SettingsPage.Main
+        }
 
         Box(Modifier.fillMaxSize()) {
             Scaffold(
@@ -45,10 +57,13 @@ fun WalkSoundApp(vm: PlayerViewModel) {
                         NavigationBar {
                             Tab.entries.forEach { t ->
                                 NavigationBarItem(
-                                    selected = tab == t,
-                                    onClick = { tab = t },
-                                    icon = { Icon(t.icon, contentDescription = t.label) },
-                                    label = { Text(t.label) }
+                                    selected = page == null && tab == t,
+                                    onClick = {
+                                        tab = t
+                                        page = null
+                                    },
+                                    icon = { Icon(t.icon, contentDescription = stringResource(t.label)) },
+                                    label = { Text(stringResource(t.label)) }
                                 )
                             }
                         }
@@ -56,11 +71,25 @@ fun WalkSoundApp(vm: PlayerViewModel) {
                 }
             ) { padding ->
                 Box(Modifier.fillMaxSize().padding(padding)) {
-                    when (tab) {
-                        Tab.Inicio -> HomeScreen(vm)
-                        Tab.Buscar -> SearchScreen(vm)
-                        else -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            Text("${tab.label}\nEm breve: ${tab.soon}")
+                    val currentPage = page
+                    if (currentPage != null) {
+                        SettingsHost(
+                            page = currentPage,
+                            settings = settings,
+                            onNavigate = { page = it },
+                            onPickPhoto = onPickPhoto
+                        )
+                    } else {
+                        when (tab) {
+                            Tab.Inicio -> HomeScreen(vm, settings) { page = SettingsPage.Main }
+                            Tab.Buscar -> SearchScreen(vm)
+                            else -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                Text(
+                                    stringResource(tab.label) + "\n" +
+                                        stringResource(R.string.coming_soon_fmt, tab.soon?.let { stringResource(it) }.orEmpty()),
+                                    textAlign = TextAlign.Center
+                                )
+                            }
                         }
                     }
                 }

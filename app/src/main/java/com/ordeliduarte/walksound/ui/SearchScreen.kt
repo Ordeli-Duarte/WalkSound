@@ -34,13 +34,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
+import com.ordeliduarte.walksound.R
 import com.ordeliduarte.walksound.player.PlayerViewModel
 
 @Composable
@@ -52,7 +53,7 @@ fun SearchScreen(vm: PlayerViewModel) {
             value = vm.query,
             onValueChange = { vm.query = it },
             modifier = Modifier.fillMaxWidth().padding(16.dp),
-            placeholder = { Text("Buscar músicas") },
+            placeholder = { Text(stringResource(R.string.search_hint)) },
             singleLine = true,
             leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
@@ -64,20 +65,21 @@ fun SearchScreen(vm: PlayerViewModel) {
 
         vm.playbackError?.let {
             Text(
-                it,
+                stringResource(R.string.play_error, it),
                 color = MaterialTheme.colorScheme.error,
                 style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
             )
         }
 
+        val error = vm.searchError
         when {
             vm.query.isBlank() -> HistoryList(vm)
             vm.searching -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator()
             }
-            vm.searchError != null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text(vm.searchError.orEmpty(), color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f))
+            error != null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Text(stringResource(error), color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f))
             }
             else -> LazyColumn(Modifier.fillMaxSize()) {
                 itemsIndexed(vm.results) { index, track ->
@@ -96,7 +98,7 @@ fun SearchScreen(vm: PlayerViewModel) {
                             modifier = Modifier
                                 .size(52.dp)
                                 .clip(RoundedCornerShape(6.dp))
-                                .background(Color(0xFF1C1C1E))
+                                .background(MaterialTheme.colorScheme.surfaceVariant)
                         )
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
@@ -133,7 +135,7 @@ private fun HistoryList(vm: PlayerViewModel) {
     if (vm.searchHistory.isEmpty()) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Text(
-                "Suas pesquisas aparecem aqui",
+                stringResource(R.string.search_history_empty),
                 color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f)
             )
         }
@@ -145,11 +147,11 @@ private fun HistoryList(vm: PlayerViewModel) {
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                "Pesquisas recentes",
+                stringResource(R.string.search_history_title),
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.weight(1f)
             )
-            TextButton(onClick = vm::clearHistory) { Text("Limpar") }
+            TextButton(onClick = vm::clearHistory) { Text(stringResource(R.string.search_history_clear)) }
         }
         LazyColumn(Modifier.fillMaxSize()) {
             items(vm.searchHistory) { text ->
@@ -173,7 +175,7 @@ private fun HistoryList(vm: PlayerViewModel) {
                         modifier = Modifier.weight(1f)
                     )
                     IconButton(onClick = { vm.removeFromHistory(text) }) {
-                        Icon(Icons.Default.Close, contentDescription = "Remover da lista")
+                        Icon(Icons.Default.Close, contentDescription = stringResource(R.string.search_remove))
                     }
                 }
             }

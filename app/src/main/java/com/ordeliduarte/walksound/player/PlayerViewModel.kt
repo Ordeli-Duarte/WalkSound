@@ -18,6 +18,7 @@ import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
+import com.ordeliduarte.walksound.R
 import com.ordeliduarte.walksound.data.LocalStore
 import com.ordeliduarte.walksound.data.Mix
 import com.ordeliduarte.walksound.data.PlayStat
@@ -41,7 +42,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         private set
     var searching by mutableStateOf(false)
         private set
-    var searchError by mutableStateOf<String?>(null)
+    var searchError by mutableStateOf<Int?>(null)
         private set
     var searchHistory by mutableStateOf(store.searches)
         private set
@@ -105,7 +106,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
                 .mapNotNull { it.message }
                 .lastOrNull()
                 .orEmpty()
-            playbackError = "Não foi possível tocar (${error.errorCodeName}). $detail".trim()
+            playbackError = "(${error.errorCodeName}) $detail".trim()
         }
     }
 
@@ -174,10 +175,10 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
             try {
                 val found = withContext(Dispatchers.IO) { YouTubeSource.search(q) }
                 results = found
-                if (found.isEmpty()) searchError = "Nada encontrado."
+                if (found.isEmpty()) searchError = R.string.search_not_found
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
-                searchError = "Não foi possível buscar. Verifique a internet e tente de novo."
+                searchError = R.string.search_failed
             } finally {
                 searching = false
             }
@@ -240,7 +241,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
             }
 
             mixes = found
-                .map { (a, tracks) -> Mix("Mix de $a", tracks.take(25)) }
+                .map { (a, tracks) -> Mix(a, tracks.take(25)) }
                 .filter { it.tracks.isNotEmpty() }
 
             val already = plays.map { it.url }.toSet()

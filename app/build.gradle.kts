@@ -4,6 +4,17 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+// Versões usadas (aparecem na tela Sobre do app)
+val kotlinVersion = "2.0.21"
+val agpVersion = "8.7.3"
+val gradleVersion = "8.9"
+val javaVersion = "17"
+val composeBomVersion = "2024.10.01"
+val media3Version = "1.5.1"
+val newPipeVersion = "0.26.5"
+val okhttpVersion = "4.12.0"
+val coilVersion = "2.7.0"
+
 android {
     namespace = "com.ordeliduarte.walksound"
     compileSdk = 35
@@ -13,7 +24,18 @@ android {
         minSdk = 26
         targetSdk = 35
         versionCode = System.getenv("VERSION_CODE")?.toIntOrNull() ?: 1
-        versionName = System.getenv("VERSION_NAME") ?: "0.2.0"
+        versionName = System.getenv("VERSION_NAME") ?: "0.3.0"
+
+        buildConfigField("String", "KOTLIN_VERSION", "\"$kotlinVersion\"")
+        buildConfigField("String", "AGP_VERSION", "\"$agpVersion\"")
+        buildConfigField("String", "GRADLE_VERSION", "\"$gradleVersion\"")
+        buildConfigField("String", "JAVA_VERSION", "\"$javaVersion\"")
+        buildConfigField("String", "COMPOSE_BOM_VERSION", "\"$composeBomVersion\"")
+        buildConfigField("String", "MEDIA3_VERSION", "\"$media3Version\"")
+        buildConfigField("String", "NEWPIPE_VERSION", "\"$newPipeVersion\"")
+        buildConfigField("String", "OKHTTP_VERSION", "\"$okhttpVersion\"")
+        buildConfigField("String", "COIL_VERSION", "\"$coilVersion\"")
+        buildConfigField("int", "COMPILE_SDK", "35")
     }
 
     // Se houver uma chave própria (GitHub Secrets), assina com ela.
@@ -57,6 +79,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
     lint {
         checkReleaseBuilds = false
@@ -77,7 +100,7 @@ android {
 dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs_nio:2.1.3")
 
-    implementation(platform("androidx.compose:compose-bom:2024.10.01"))
+    implementation(platform("androidx.compose:compose-bom:$composeBomVersion"))
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-extended")
@@ -86,13 +109,13 @@ dependencies {
     implementation("androidx.core:core-ktx:1.15.0")
 
     // Reprodução de áudio
-    implementation("androidx.media3:media3-exoplayer:1.5.1")
-    implementation("androidx.media3:media3-session:1.5.1")
+    implementation("androidx.media3:media3-exoplayer:$media3Version")
+    implementation("androidx.media3:media3-session:$media3Version")
 
     // Busca e links de áudio (YouTube Music)
-    implementation("com.github.TeamNewPipe:NewPipeExtractor:v0.26.5")
-    implementation("com.squareup.okhttp3:okhttp:4.12.0")
+    implementation("com.github.TeamNewPipe:NewPipeExtractor:v$newPipeVersion")
+    implementation("com.squareup.okhttp3:okhttp:$okhttpVersion")
 
     // Capas
-    implementation("io.coil-kt:coil-compose:2.7.0")
+    implementation("io.coil-kt:coil-compose:$coilVersion")
 }

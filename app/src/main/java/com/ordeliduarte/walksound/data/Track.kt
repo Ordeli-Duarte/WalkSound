@@ -11,6 +11,6 @@ data class Track(
 
 /** Uma playlist montada pelo app a partir do seu gosto. */
 data class Mix(
-    val name: String,
+    val artist: String,
     val tracks: List<Track>
 )

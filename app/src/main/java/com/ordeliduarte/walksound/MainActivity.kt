@@ -1,23 +1,55 @@
 package com.ordeliduarte.walksound
 
 import android.Manifest
+import android.content.Context
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import com.ordeliduarte.walksound.player.PlayerViewModel
+import com.ordeliduarte.walksound.settings.SettingsViewModel
 import com.ordeliduarte.walksound.ui.WalkSoundApp
+import java.util.Locale
 
 class MainActivity : ComponentActivity() {
 
     private val vm: PlayerViewModel by viewModels()
+    private val settingsVm: SettingsViewModel by viewModels()
 
     private val notificationPermission =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
+
+    private val pickImage =
+        registerForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+            if (uri != null) settingsVm.setPhoto(uri)
+        }
+
+    /**
+     * Idioma: "system" usa o idioma do aparelho (se o app o suportar; senão, inglês dos EUA).
+     * Qualquer outro valor é a escolha feita em Configurações > Aparência.
+     */
+    override fun attachBaseContext(newBase: Context) {
+        val code = newBase.getSharedPreferences(SettingsViewModel.PREFS, MODE_PRIVATE)
+            .getString("language", "system") ?: "system"
+        if (code == "system") {
+            super.attachBaseContext(newBase)
+            return
+        }
+        val locale = when (code) {
+            "en" -> Locale("en", "US")
+            "pt" -> Locale("pt", "BR")
+            else -> Locale(code)
+        }
+        val config = Configuration(newBase.resources.configuration)
+        config.setLocale(locale)
+        super.attachBaseContext(newBase.createConfigurationContext(config))
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -30,7 +62,11 @@ class MainActivity : ComponentActivity() {
             notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
 
-        setContent { WalkSoundApp(vm) }
+        setContent {
+            WalkSoundApp(vm, settingsVm) {
+                pickImage.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+            }
+        }
     }
 
     override fun onStart() {

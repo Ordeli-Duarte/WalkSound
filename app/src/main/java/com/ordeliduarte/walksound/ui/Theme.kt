@@ -1,35 +1,117 @@
 package com.ordeliduarte.walksound.ui
 
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
 import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
+import androidx.core.view.WindowCompat
 
-/** Cor de destaque padrão. Mais tarde será escolhida em Configurações > Personalização. */
+/** Modos de tema: acompanha o aparelho, claro, escuro ou preto puro. */
+enum class ThemeMode(val key: String) {
+    System("system"),
+    Light("light"),
+    Dark("dark"),
+    Black("black");
+
+    companion object {
+        fun from(key: String?) = entries.firstOrNull { it.key == key } ?: System
+    }
+}
+
+/** Cor de destaque padrão. */
 val DefaultAccent = Color(0xFF6C5CE7)
 
-/** Tema escuro AMOLED (preto de verdade) com cor de destaque independente do fundo. */
+/** Cores de destaque disponíveis em Aparência. */
+val AccentPalette = listOf(
+    Color(0xFF6C5CE7), Color(0xFF2D7FF9), Color(0xFF00A8CC), Color(0xFF1FB86B),
+    Color(0xFFF2B705), Color(0xFFF57C00), Color(0xFFE53935), Color(0xFFE91E63),
+    Color(0xFFB039D6), Color(0xFF8D6E63), Color(0xFF90A4AE)
+)
+
+tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
+}
+
+/**
+ * Tema do app. A cor de destaque é independente do tema (claro, escuro ou preto puro).
+ * No preto puro o fundo é #000000, que apaga os pixels em telas OLED.
+ */
 @Composable
 fun WalkSoundTheme(
+    mode: ThemeMode = ThemeMode.System,
     accent: Color = DefaultAccent,
-    background: Color = Color.Black,
     content: @Composable () -> Unit
 ) {
-    val colors = darkColorScheme(
-        primary = accent,
-        onPrimary = Color.White,
-        background = background,
-        surface = background,
-        onBackground = Color.White,
-        onSurface = Color.White
-    )
+    val dark = when (mode) {
+        ThemeMode.System -> isSystemInDarkTheme()
+        ThemeMode.Light -> false
+        else -> true
+    }
+    val onAccent = if (accent.luminance() > 0.5f) Color.Black else Color.White
+
+    val colors = when {
+        !dark -> lightColorScheme(
+            primary = accent,
+            onPrimary = onAccent,
+            background = Color(0xFFFAFAFA),
+            surface = Color(0xFFFAFAFA),
+            onBackground = Color(0xFF111111),
+            onSurface = Color(0xFF111111),
+            surfaceVariant = Color(0xFFE6E6EA),
+            surfaceContainer = Color(0xFFEFEFF3)
+        )
+        mode == ThemeMode.Black -> darkColorScheme(
+            primary = accent,
+            onPrimary = onAccent,
+            background = Color.Black,
+            surface = Color.Black,
+            onBackground = Color.White,
+            onSurface = Color.White,
+            surfaceVariant = Color(0xFF1A1A1A),
+            surfaceContainer = Color(0xFF0D0D0D)
+        )
+        else -> darkColorScheme(
+            primary = accent,
+            onPrimary = onAccent,
+            background = Color(0xFF121212),
+            surface = Color(0xFF121212),
+            onBackground = Color.White,
+            onSurface = Color.White,
+            surfaceVariant = Color(0xFF2A2A2E),
+            surfaceContainer = Color(0xFF1C1C1F)
+        )
+    }
+
+    // Ícones da barra de status e de navegação acompanham o tema escolhido no app
+    val view = LocalView.current
+    if (!view.isInEditMode) {
+        SideEffect {
+            val window = view.context.findActivity()?.window
+            if (window != null) {
+                val controller = WindowCompat.getInsetsController(window, view)
+                controller.isAppearanceLightStatusBars = !dark
+                controller.isAppearanceLightNavigationBars = !dark
+            }
+        }
+    }
+
     MaterialTheme(colorScheme = colors, content = content)
 }
 

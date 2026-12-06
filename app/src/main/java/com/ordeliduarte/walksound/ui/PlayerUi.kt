@@ -42,13 +42,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.Player
 import coil.compose.AsyncImage
+import com.ordeliduarte.walksound.R
 import com.ordeliduarte.walksound.player.PlayerViewModel
 
 @Composable
@@ -57,7 +58,7 @@ fun MiniPlayer(vm: PlayerViewModel, onOpen: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(Color(0xFF121212))
+            .background(MaterialTheme.colorScheme.surfaceContainer)
             .clickable(onClick = onOpen)
             .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -69,7 +70,7 @@ fun MiniPlayer(vm: PlayerViewModel, onOpen: () -> Unit) {
             modifier = Modifier
                 .size(40.dp)
                 .clip(RoundedCornerShape(6.dp))
-                .background(Color(0xFF1C1C1E))
+                .background(MaterialTheme.colorScheme.surfaceVariant)
         )
         Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
             Text(
@@ -79,7 +80,7 @@ fun MiniPlayer(vm: PlayerViewModel, onOpen: () -> Unit) {
                 style = MaterialTheme.typography.bodyMedium
             )
             Text(
-                if (vm.buffering) "Carregando…" else vm.artist,
+                if (vm.buffering) stringResource(R.string.player_loading) else vm.artist,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 style = MaterialTheme.typography.bodySmall,
@@ -87,16 +88,16 @@ fun MiniPlayer(vm: PlayerViewModel, onOpen: () -> Unit) {
             )
         }
         IconButton(onClick = vm::previous) {
-            Icon(Icons.Default.SkipPrevious, contentDescription = "Anterior")
+            Icon(Icons.Default.SkipPrevious, contentDescription = stringResource(R.string.player_prev))
         }
         IconButton(onClick = vm::togglePlay) {
             Icon(
                 if (vm.isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
-                contentDescription = if (vm.isPlaying) "Pausar" else "Tocar"
+                contentDescription = stringResource(if (vm.isPlaying) R.string.player_pause else R.string.player_play)
             )
         }
         IconButton(onClick = vm::next) {
-            Icon(Icons.Default.SkipNext, contentDescription = "Próxima")
+            Icon(Icons.Default.SkipNext, contentDescription = stringResource(R.string.player_next))
         }
     }
 }
@@ -129,7 +130,7 @@ fun FullPlayer(vm: PlayerViewModel, onClose: () -> Unit) {
         ) {
             Row(Modifier.fillMaxWidth()) {
                 IconButton(onClick = onClose) {
-                    Icon(Icons.Default.KeyboardArrowDown, contentDescription = "Fechar")
+                    Icon(Icons.Default.KeyboardArrowDown, contentDescription = stringResource(R.string.player_close))
                 }
             }
 
@@ -148,7 +149,7 @@ fun FullPlayer(vm: PlayerViewModel, onClose: () -> Unit) {
                     modifier = Modifier
                         .aspectRatio(1f)
                         .clip(RoundedCornerShape(16.dp))
-                        .background(Color(0xFF1C1C1E))
+                        .background(MaterialTheme.colorScheme.surfaceVariant)
                 )
             }
 
@@ -160,7 +161,7 @@ fun FullPlayer(vm: PlayerViewModel, onClose: () -> Unit) {
                 textAlign = TextAlign.Center
             )
             Text(
-                if (vm.buffering) "Carregando…" else vm.artist,
+                if (vm.buffering) stringResource(R.string.player_loading) else vm.artist,
                 style = MaterialTheme.typography.bodyLarge,
                 color = dim,
                 maxLines = 1,
@@ -194,27 +195,27 @@ fun FullPlayer(vm: PlayerViewModel, onClose: () -> Unit) {
                 IconButton(onClick = vm::toggleShuffle) {
                     Icon(
                         Icons.Default.Shuffle,
-                        contentDescription = "Aleatório",
+                        contentDescription = stringResource(R.string.player_shuffle),
                         tint = if (vm.shuffle) accent else dim
                     )
                 }
                 IconButton(onClick = vm::previous) {
-                    Icon(Icons.Default.SkipPrevious, contentDescription = "Anterior", modifier = Modifier.size(36.dp))
+                    Icon(Icons.Default.SkipPrevious, contentDescription = stringResource(R.string.player_prev), modifier = Modifier.size(36.dp))
                 }
                 FilledIconButton(onClick = vm::togglePlay, modifier = Modifier.size(72.dp)) {
                     Icon(
                         if (vm.isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
-                        contentDescription = if (vm.isPlaying) "Pausar" else "Tocar",
+                        contentDescription = stringResource(if (vm.isPlaying) R.string.player_pause else R.string.player_play),
                         modifier = Modifier.size(40.dp)
                     )
                 }
                 IconButton(onClick = vm::next) {
-                    Icon(Icons.Default.SkipNext, contentDescription = "Próxima", modifier = Modifier.size(36.dp))
+                    Icon(Icons.Default.SkipNext, contentDescription = stringResource(R.string.player_next), modifier = Modifier.size(36.dp))
                 }
                 IconButton(onClick = vm::cycleRepeat) {
                     Icon(
                         if (vm.repeatMode == Player.REPEAT_MODE_ONE) Icons.Default.RepeatOne else Icons.Default.Repeat,
-                        contentDescription = "Repetir",
+                        contentDescription = stringResource(R.string.player_repeat),
                         tint = if (vm.repeatMode == Player.REPEAT_MODE_OFF) dim else accent
                     )
                 }
@@ -223,7 +224,7 @@ fun FullPlayer(vm: PlayerViewModel, onClose: () -> Unit) {
             vm.playbackError?.let {
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    it,
+                    stringResource(R.string.play_error, it),
                     color = MaterialTheme.colorScheme.error,
                     style = MaterialTheme.typography.bodySmall,
                     textAlign = TextAlign.Center
