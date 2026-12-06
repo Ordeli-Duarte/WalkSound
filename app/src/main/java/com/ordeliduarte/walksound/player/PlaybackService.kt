@@ -5,6 +5,7 @@ import android.content.Intent
 import android.net.Uri
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
+import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.DefaultHttpDataSource
@@ -14,6 +15,7 @@ import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
 import com.ordeliduarte.walksound.MainActivity
+import com.ordeliduarte.walksound.audio.AudioEffects
 import com.ordeliduarte.walksound.data.AudioFetcher
 import com.ordeliduarte.walksound.data.WalkDownloader
 import java.io.IOException
@@ -57,6 +59,15 @@ class PlaybackService : MediaSessionService() {
             .setWakeMode(C.WAKE_MODE_NETWORK)
             .build()
 
+        // Equalizador e saída de áudio acompanham o player
+        player.addListener(object : Player.Listener {
+            override fun onAudioSessionIdChanged(audioSessionId: Int) {
+                AudioEffects.attach(applicationContext, audioSessionId)
+            }
+        })
+        AudioEffects.player = player
+        AudioEffects.attach(applicationContext, player.audioSessionId)
+
         // Tocar na notificação abre o WalkSound
         val openApp = PendingIntent.getActivity(
             this,
@@ -80,6 +91,8 @@ class PlaybackService : MediaSessionService() {
     }
 
     override fun onDestroy() {
+        AudioEffects.player = null
+        AudioEffects.release()
         session?.run {
             player.release()
             release()

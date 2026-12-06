@@ -60,6 +60,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.ordeliduarte.walksound.BuildConfig
 import com.ordeliduarte.walksound.R
+import com.ordeliduarte.walksound.audio.AudioViewModel
+import com.ordeliduarte.walksound.player.PlayerViewModel
 import com.ordeliduarte.walksound.settings.SettingsViewModel
 
 enum class SettingsPage { Main, Profile, Appearance, Equalizer, Downloads, About, Help }
@@ -75,6 +77,8 @@ private const val DISCUSSIONS_IDEAS = "$GITHUB_REPO/discussions/new?category=ide
 fun SettingsHost(
     page: SettingsPage,
     settings: SettingsViewModel,
+    vm: PlayerViewModel,
+    audio: AudioViewModel,
     onNavigate: (SettingsPage?) -> Unit,
     onPickPhoto: () -> Unit
 ) {
@@ -85,15 +89,15 @@ fun SettingsHost(
         SettingsPage.Appearance -> AppearancePage(settings, back)
         SettingsPage.About -> AboutPage(back)
         SettingsPage.Help -> HelpPage(back)
-        SettingsPage.Equalizer -> SoonPage(stringResource(R.string.settings_equalizer), back)
-        SettingsPage.Downloads -> SoonPage(stringResource(R.string.settings_downloads), back)
+        SettingsPage.Equalizer -> EqualizerPage(audio, back)
+        SettingsPage.Downloads -> DownloadsPage(vm, back)
     }
 }
 
 // ---------- Estrutura comum ----------
 
 @Composable
-private fun PageFrame(title: String, onBack: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+internal fun PageFrame(title: String, onBack: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp),
@@ -116,7 +120,7 @@ private fun PageFrame(title: String, onBack: () -> Unit, content: @Composable Co
 }
 
 @Composable
-private fun SettingsCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+internal fun SettingsCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
@@ -127,10 +131,10 @@ private fun SettingsCard(modifier: Modifier = Modifier, content: @Composable Col
 }
 
 @Composable
-private fun dim() = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.65f)
+internal fun dim() = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.65f)
 
 @Composable
-private fun OptionRow(selected: Boolean, label: String, description: String? = null, onClick: () -> Unit) {
+internal fun OptionRow(selected: Boolean, label: String, description: String? = null, onClick: () -> Unit) {
     Row(
         modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -402,7 +406,7 @@ private fun AboutPage(onBack: () -> Unit) {
 }
 
 @Composable
-private fun InfoRow(label: String, value: String, onClick: (() -> Unit)? = null) {
+internal fun InfoRow(label: String, value: String, onClick: (() -> Unit)? = null) {
     Row(
         modifier = Modifier
             .fillMaxWidth()

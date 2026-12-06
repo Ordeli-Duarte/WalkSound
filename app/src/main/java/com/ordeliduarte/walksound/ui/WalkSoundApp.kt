@@ -27,18 +27,24 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import com.ordeliduarte.walksound.R
+import com.ordeliduarte.walksound.audio.AudioViewModel
 import com.ordeliduarte.walksound.player.PlayerViewModel
 import com.ordeliduarte.walksound.settings.SettingsViewModel
 
 private enum class Tab(@StringRes val label: Int, val icon: ImageVector, @StringRes val soon: Int?) {
     Inicio(R.string.tab_home, Icons.Default.Home, null),
     Buscar(R.string.tab_search, Icons.Default.Search, null),
-    Biblioteca(R.string.tab_library, Icons.AutoMirrored.Filled.List, R.string.soon_library),
+    Biblioteca(R.string.tab_library, Icons.AutoMirrored.Filled.List, null),
     Conversas(R.string.tab_chats, Icons.Default.Email, R.string.soon_chats)
 }
 
 @Composable
-fun WalkSoundApp(vm: PlayerViewModel, settings: SettingsViewModel, onPickPhoto: () -> Unit) {
+fun WalkSoundApp(
+    vm: PlayerViewModel,
+    settings: SettingsViewModel,
+    audio: AudioViewModel,
+    onPickPhoto: () -> Unit
+) {
     WalkSoundTheme(mode = settings.themeMode, accent = settings.accent) {
         var tab by rememberSaveable { mutableStateOf(Tab.Inicio) }
         var page by rememberSaveable { mutableStateOf<SettingsPage?>(null) }
@@ -76,6 +82,8 @@ fun WalkSoundApp(vm: PlayerViewModel, settings: SettingsViewModel, onPickPhoto: 
                         SettingsHost(
                             page = currentPage,
                             settings = settings,
+                            vm = vm,
+                            audio = audio,
                             onNavigate = { page = it },
                             onPickPhoto = onPickPhoto
                         )
@@ -83,6 +91,7 @@ fun WalkSoundApp(vm: PlayerViewModel, settings: SettingsViewModel, onPickPhoto: 
                         when (tab) {
                             Tab.Inicio -> HomeScreen(vm, settings) { page = SettingsPage.Main }
                             Tab.Buscar -> SearchScreen(vm)
+                            Tab.Biblioteca -> LibraryScreen(vm)
                             else -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                                 Text(
                                     stringResource(tab.label) + "\n" +

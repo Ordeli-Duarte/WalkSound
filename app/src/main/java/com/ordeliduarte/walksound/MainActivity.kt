@@ -12,6 +12,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import com.ordeliduarte.walksound.audio.AudioViewModel
 import com.ordeliduarte.walksound.player.PlayerViewModel
 import com.ordeliduarte.walksound.settings.SettingsViewModel
 import com.ordeliduarte.walksound.ui.WalkSoundApp
@@ -21,6 +22,7 @@ class MainActivity : ComponentActivity() {
 
     private val vm: PlayerViewModel by viewModels()
     private val settingsVm: SettingsViewModel by viewModels()
+    private val audioVm: AudioViewModel by viewModels()
 
     private val notificationPermission =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
@@ -63,7 +65,7 @@ class MainActivity : ComponentActivity() {
         }
 
         setContent {
-            WalkSoundApp(vm, settingsVm) {
+            WalkSoundApp(vm, settingsVm, audioVm) {
                 pickImage.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
             }
         }

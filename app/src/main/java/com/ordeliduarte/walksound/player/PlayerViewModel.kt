@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.ComponentName
 import android.net.Uri
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -19,7 +20,11 @@ import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.ordeliduarte.walksound.R
+import com.ordeliduarte.walksound.data.DownloadCenter
+import com.ordeliduarte.walksound.data.DownloadItem
 import com.ordeliduarte.walksound.data.LocalStore
+import com.ordeliduarte.walksound.data.Lyrics
+import com.ordeliduarte.walksound.data.LyricsResult
 import com.ordeliduarte.walksound.data.Mix
 import com.ordeliduarte.walksound.data.PlayStat
 import com.ordeliduarte.walksound.data.Track
@@ -31,10 +36,10 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** Guarda o estado da busca, do histórico, das recomendações e do player. */
+/** Guarda o estado da busca, do histórico, dos downloads, das recomendações e do player. */
 class PlayerViewModel(app: Application) : AndroidViewModel(app) {
 
-    private val store = LocalStore(app)
+    private val store = LocalStore.get(app)
 
     // ---- Busca e histórico ----
     var query by mutableStateOf("")
@@ -56,8 +61,18 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         private set
     private var recommendationKey = ""
 
+    // ---- Downloads ----
+    var downloads by mutableStateOf(store.downloads())
+        private set
+    var downloadedUrls by mutableStateOf(store.downloads().filter { it.isDone }.map { it.url }.toSet())
+        private set
+    var downloading by mutableStateOf<Set<String>>(emptySet())
+        private set
+
     // ---- Player ----
     var hasMedia by mutableStateOf(false)
+        private set
+    var currentId by mutableStateOf("")
         private set
     var title by mutableStateOf("")
         private set
@@ -73,12 +88,21 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         private set
     var repeatMode by mutableIntStateOf(Player.REPEAT_MODE_OFF)
         private set
+    var speed by mutableFloatStateOf(1f)
+        private set
     var positionMs by mutableLongStateOf(0L)
         private set
     var durationMs by mutableLongStateOf(0L)
         private set
     var playbackError by mutableStateOf<String?>(null)
         private set
+
+    // ---- Letra ----
+    var lyrics by mutableStateOf<LyricsResult?>(null)
+        private set
+    var lyricsLoading by mutableStateOf(false)
+        private set
+    private var lyricsFor = ""
 
     private var controller: MediaController? = null
     private var tickJob: Job? = null
@@ -120,10 +144,14 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
                 sync(it)
             }
         }, ContextCompat.getMainExecutor(context))
+
+        viewModelScope.launch { DownloadCenter.active.collect { downloading = it } }
+        viewModelScope.launch { DownloadCenter.version.collect { refreshDownloads() } }
     }
 
     private fun sync(player: Player) {
         hasMedia = player.mediaItemCount > 0
+        currentId = player.currentMediaItem?.mediaId.orEmpty()
         title = player.mediaMetadata.title?.toString().orEmpty()
         artist = player.mediaMetadata.artist?.toString().orEmpty()
         artwork = player.mediaMetadata.artworkUri?.toString()
@@ -131,6 +159,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         buffering = player.playbackState == Player.STATE_BUFFERING
         shuffle = player.shuffleModeEnabled
         repeatMode = player.repeatMode
+        speed = player.playbackParameters.speed
         durationMs = player.duration.takeIf { it != C.TIME_UNSET } ?: 0L
         positionMs = player.currentPosition
     }
@@ -147,6 +176,12 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
             )
         )
         plays = store.plays
+    }
+
+    private fun refreshDownloads() {
+        val all = store.downloads()
+        downloads = all
+        downloadedUrls = all.filter { it.isDone }.map { it.url }.toSet()
     }
 
     /** A tela avisa quando está visível: só atualizamos o progresso nesse caso (economiza bateria). */
@@ -198,6 +233,48 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
     fun clearHistory() {
         store.clearSearches()
         searchHistory = store.searches
+    }
+
+    // ---------------- Downloads ----------------
+
+    fun download(track: Track) = DownloadCenter.enqueue(getApplication<Application>(), track)
+
+    fun removeDownload(url: String) = DownloadCenter.remove(getApplication<Application>(), url)
+
+    fun removeAllDownloads() = DownloadCenter.removeAll(getApplication<Application>())
+
+    fun currentTrack() = Track(currentId, title, artist, durationMs / 1000, artwork)
+
+    fun toggleDownloadCurrent() {
+        if (currentId.isEmpty()) return
+        if (currentId in downloadedUrls) removeDownload(currentId) else download(currentTrack())
+    }
+
+    // ---------------- Letra ----------------
+
+    /** Carrega a letra da música que está tocando (do aparelho, ou da internet se ainda não houver). */
+    fun loadLyrics() {
+        val id = currentId
+        if (id.isEmpty() || lyricsFor == id) return
+        lyricsFor = id
+        lyrics = null
+        lyricsLoading = true
+        val t = title
+        val a = artist
+        val d = durationMs / 1000
+        viewModelScope.launch {
+            val result = withContext(Dispatchers.IO) {
+                try {
+                    Lyrics.load(getApplication<Application>(), id, t, a, d)
+                } catch (e: Exception) {
+                    null
+                }
+            }
+            if (lyricsFor == id) {
+                lyrics = result
+                lyricsLoading = false
+            }
+        }
     }
 
     // ---------------- Recomendações ----------------
@@ -297,6 +374,12 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
                 else -> Player.REPEAT_MODE_OFF
             }
         }
+    }
+
+    /** Muda a velocidade de reprodução (0,5× a 2×), mantendo o tom da voz. */
+    fun changeSpeed(value: Float) {
+        controller?.setPlaybackSpeed(value)
+        speed = value
     }
 
     override fun onCleared() {

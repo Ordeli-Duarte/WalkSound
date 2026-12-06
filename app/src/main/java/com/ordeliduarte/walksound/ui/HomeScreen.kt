@@ -95,7 +95,7 @@ fun HomeScreen(vm: PlayerViewModel, settings: SettingsViewModel, onOpenSettings:
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 pair.forEachIndexed { i, track ->
-                    QuickTile(track, Modifier.weight(1f)) { vm.playTracks(tiles, rowIndex * 2 + i) }
+                    QuickTile(track, track.url in vm.downloadedUrls, Modifier.weight(1f)) { vm.playTracks(tiles, rowIndex * 2 + i) }
                 }
                 if (pair.size == 1) Spacer(Modifier.weight(1f))
             }
@@ -146,7 +146,7 @@ fun HomeScreen(vm: PlayerViewModel, settings: SettingsViewModel, onOpenSettings:
 }
 
 @Composable
-private fun QuickTile(track: Track, modifier: Modifier, onClick: () -> Unit) {
+private fun QuickTile(track: Track, downloaded: Boolean, modifier: Modifier, onClick: () -> Unit) {
     Row(
         modifier = modifier
             .height(56.dp)
@@ -156,6 +156,10 @@ private fun QuickTile(track: Track, modifier: Modifier, onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically
     ) {
         Cover(track.thumbnail, 56, 0)
+        if (downloaded) {
+            Spacer(Modifier.width(8.dp))
+            OfflineDot()
+        }
         Text(
             track.title,
             maxLines = 2,
@@ -191,7 +195,13 @@ private fun TrackCards(tracks: List<Track>, vm: PlayerViewModel) {
             ) {
                 Cover(track.thumbnail, 130, 8)
                 Spacer(Modifier.height(6.dp))
-                Text(track.title, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Medium)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (track.url in vm.downloadedUrls) {
+                        OfflineDot()
+                        Spacer(Modifier.width(6.dp))
+                    }
+                    Text(track.title, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Medium)
+                }
                 Text(
                     track.artist,
                     maxLines = 1,

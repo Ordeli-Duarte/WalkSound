@@ -50,11 +50,17 @@ object AudioFetcher {
     }
 
     private fun getInternal(context: Context, videoUrl: String): File {
+        // Música baixada: toca direto do aparelho, sem internet
+        LocalStore.get(context).getDownload(videoUrl)?.let { d ->
+            if (d.isDone) {
+                val local = File(d.file)
+                if (local.exists() && local.length() > 0) return local
+            }
+        }
+
         val dir = File(context.cacheDir, "audio")
         dir.mkdirs()
-        val key = MessageDigest.getInstance("SHA-1")
-            .digest(videoUrl.toByteArray())
-            .joinToString("") { "%02x".format(it) }
+        val key = keyOf(videoUrl)
         val file = File(dir, "$key.audio")
 
         synchronized(locks.getOrPut(key) { Any() }) {
@@ -73,6 +79,30 @@ object AudioFetcher {
             }
             trim(dir)
             return file
+        }
+    }
+
+    /** Nome de arquivo estável para uma música. */
+    fun keyOf(videoUrl: String): String = MessageDigest.getInstance("SHA-1")
+        .digest(videoUrl.toByteArray())
+        .joinToString("") { "%02x".format(it) }
+
+    /** Baixa o áudio da música para o arquivo indicado (usado pelos downloads). */
+    fun downloadTo(videoUrl: String, target: File) {
+        try {
+            val streamUrl = YouTubeSource.audioUrl(videoUrl)
+            val part = File(target.path + ".part")
+            try {
+                download(streamUrl, part)
+                if (!part.renameTo(target)) throw IOException("Não foi possível salvar o áudio")
+            } catch (e: Exception) {
+                part.delete()
+                throw e
+            }
+        } catch (e: IOException) {
+            throw e
+        } catch (e: Exception) {
+            throw IOException(e.message ?: "Falha ao baixar o áudio", e)
         }
     }
 
