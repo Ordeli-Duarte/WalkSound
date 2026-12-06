@@ -5,13 +5,15 @@ import android.net.Uri
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.datasource.ResolvingDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
-import com.ordeliduarte.walksound.data.YouTubeSource
+import com.ordeliduarte.walksound.data.AudioFetcher
+import com.ordeliduarte.walksound.data.WalkDownloader
 import java.io.IOException
 
 /** Toca a música em segundo plano e mostra os controles na notificação. */
@@ -24,18 +26,17 @@ class PlaybackService : MediaSessionService() {
         super.onCreate()
 
         val http = DefaultHttpDataSource.Factory()
-            .setUserAgent(com.ordeliduarte.walksound.data.WalkDownloader.USER_AGENT)
+            .setUserAgent(WalkDownloader.USER_AGENT)
             .setAllowCrossProtocolRedirects(true)
-            .setConnectTimeoutMs(15_000)
-            .setReadTimeoutMs(20_000)
 
         // Os itens da fila guardam só o link da música (walksound://yt?u=...).
-        // O link real do áudio é descoberto na hora de tocar, porque ele expira.
-        val resolving = ResolvingDataSource.Factory(http) { spec ->
+        // Na hora de tocar, o áudio é baixado para o cache e o player lê esse arquivo.
+        val resolving = ResolvingDataSource.Factory(DefaultDataSource.Factory(this, http)) { spec ->
             if (spec.uri.scheme == SCHEME) {
                 val videoUrl = spec.uri.getQueryParameter("u")
                     ?: throw IOException("Link da música ausente")
-                spec.withUri(Uri.parse(YouTubeSource.audioUrl(videoUrl)))
+                val file = AudioFetcher.get(applicationContext, videoUrl)
+                spec.withUri(Uri.fromFile(file))
             } else {
                 spec
             }

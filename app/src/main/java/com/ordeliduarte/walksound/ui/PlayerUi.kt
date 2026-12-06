@@ -78,7 +78,7 @@ fun MiniPlayer(vm: PlayerViewModel, onOpen: () -> Unit) {
                 style = MaterialTheme.typography.bodyMedium
             )
             Text(
-                vm.artist,
+                if (vm.buffering) "Carregando…" else vm.artist,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 style = MaterialTheme.typography.bodySmall,
@@ -147,7 +147,7 @@ fun FullPlayer(vm: PlayerViewModel, onClose: () -> Unit) {
             textAlign = TextAlign.Center
         )
         Text(
-            vm.artist,
+            if (vm.buffering) "Carregando…" else vm.artist,
             style = MaterialTheme.typography.bodyLarge,
             color = dim,
             maxLines = 1,

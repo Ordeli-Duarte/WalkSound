@@ -72,7 +72,11 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         }
 
         override fun onPlayerError(error: PlaybackException) {
-            playbackError = "Não foi possível tocar esta música. Tente outra."
+            val detail = generateSequence<Throwable>(error) { it.cause }
+                .mapNotNull { it.message }
+                .lastOrNull()
+                .orEmpty()
+            playbackError = "Não foi possível tocar (${error.errorCodeName}). $detail".trim()
         }
     }
 
