@@ -167,4 +167,36 @@
         <item quantity="many">%d песен</item>
         <item quantity="other">%d песни</item>
     </plurals>
+    <string name="bg_title">Цвет фона</string>
+    <string name="bg_desc">Выберите любой цвет. Приложение создаст более тёмные или светлые оттенки для карточек и кнопок, чтобы элементы были хорошо различимы.</string>
+    <string name="bg_auto">Автоматически</string>
+    <string name="color_custom">Свой цвет</string>
+    <string name="picker_title">Выбор цвета</string>
+    <string name="picker_hex">HEX-код</string>
+    <string name="picker_apply">Применить</string>
+    <string name="picker_preview">Предпросмотр</string>
+    <string name="palette_rule">Фон 60 % · Поверхности 30 % · Акцент 10 %</string>
+    <string name="settings_playback">Воспроизведение</string>
+    <string name="settings_backup">Резервная копия</string>
+    <string name="pb_normalize">Нормализация громкости</string>
+    <string name="pb_normalize_desc">Выравнивает громкость между песнями.</string>
+    <string name="pb_smart">Умная очередь</string>
+    <string name="pb_smart_desc">Когда очередь заканчивается, продолжает играть похожие песни.</string>
+    <string name="pb_fade">Плавный переход между песнями</string>
+    <string name="pb_fade_desc">Песня затухает, а следующая плавно нарастает. Песни не накладываются друг на друга.</string>
+    <string name="pb_fade_off">Выключено</string>
+    <string name="pb_fade_seconds">%1$d с</string>
+    <string name="backup_desc">Сохраняет ваши плейлисты, историю, запросы и настройки в одном файле. Скачанные песни и ваше фото не включаются.</string>
+    <string name="backup_create">Создать копию</string>
+    <string name="backup_restore">Восстановить копию</string>
+    <string name="backup_done">Копия сохранена.</string>
+    <string name="backup_restored">Копия восстановлена.</string>
+    <string name="backup_failed">Не удалось прочитать этот файл копии.</string>
+    <string name="backup_confirm_title">Восстановить эту копию?</string>
+    <string name="backup_confirm_text">Текущие плейлисты, история и настройки будут заменены.</string>
+    <string name="lyrics_export">Сохранить текст в .txt</string>
+    <string name="lyrics_saved">Текст сохранён.</string>
+    <string name="queue_title">Очередь</string>
+    <string name="widget_description">Управляйте музыкой с главного экрана.</string>
+    <string name="auto_playlists">Плейлисты</string>
 </resources>

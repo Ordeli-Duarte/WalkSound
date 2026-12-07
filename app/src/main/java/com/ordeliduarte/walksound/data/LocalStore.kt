@@ -53,7 +53,7 @@ data class DownloadItem(
 
 /**
  * Guarda no celular (arquivo pequeno em JSON) o histórico de pesquisas, o histórico
- * de músicas ouvidas e a lista de downloads. Nada sai do aparelho.
+ * de músicas ouvidas, as playlists e a lista de downloads. Nada sai do aparelho.
  */
 class LocalStore private constructor(context: Context) {
 
@@ -190,29 +190,55 @@ class LocalStore private constructor(context: Context) {
         save()
     }
 
+    // ---- Backup ----
+
+    /** Dados para o backup: pesquisas, músicas ouvidas e playlists (sem os downloads). */
+    @Synchronized
+    fun exportJson(): JSONObject = buildJson(includeDownloads = false)
+
+    /** Substitui pesquisas, músicas ouvidas e playlists pelos dados do backup. */
+    @Synchronized
+    fun importJson(root: JSONObject) {
+        searchList.clear()
+        playMap.clear()
+        playlistMap.clear()
+        applyJson(root, includeDownloads = false)
+        save()
+    }
+
     // ---- Arquivo ----
 
     private fun load() {
         try {
             if (!file.exists()) return
-            val root = JSONObject(file.readText())
-            root.optJSONArray("searches")?.let { arr ->
-                for (i in 0 until arr.length()) searchList.add(arr.getString(i))
+            applyJson(JSONObject(file.readText()), includeDownloads = true)
+        } catch (e: Exception) {
+            searchList.clear()
+            playMap.clear()
+            downloadMap.clear()
+            playlistMap.clear()
+        }
+    }
+
+    private fun applyJson(root: JSONObject, includeDownloads: Boolean) {
+        root.optJSONArray("searches")?.let { arr ->
+            for (i in 0 until arr.length()) searchList.add(arr.getString(i))
+        }
+        root.optJSONArray("plays")?.let { arr ->
+            for (i in 0 until arr.length()) {
+                val o = arr.getJSONObject(i)
+                val url = o.getString("url")
+                playMap[url] = PlayStat(
+                    url = url,
+                    title = o.optString("title", ""),
+                    artist = o.optString("artist", ""),
+                    thumbnail = o.optString("thumb", "").ifEmpty { null },
+                    count = o.optInt("count", 0),
+                    lastPlayed = o.optLong("last", 0L)
+                )
             }
-            root.optJSONArray("plays")?.let { arr ->
-                for (i in 0 until arr.length()) {
-                    val o = arr.getJSONObject(i)
-                    val url = o.getString("url")
-                    playMap[url] = PlayStat(
-                        url = url,
-                        title = o.optString("title", ""),
-                        artist = o.optString("artist", ""),
-                        thumbnail = o.optString("thumb", "").ifEmpty { null },
-                        count = o.optInt("count", 0),
-                        lastPlayed = o.optLong("last", 0L)
-                    )
-                }
-            }
+        }
+        if (includeDownloads) {
             root.optJSONArray("downloads")?.let { arr ->
                 for (i in 0 until arr.length()) {
                     val o = arr.getJSONObject(i)
@@ -231,55 +257,50 @@ class LocalStore private constructor(context: Context) {
                     )
                 }
             }
-            root.optJSONArray("playlists")?.let { arr ->
-                for (i in 0 until arr.length()) {
-                    val o = arr.getJSONObject(i)
-                    val id = o.getString("id")
-                    val tracks = ArrayList<Track>()
-                    o.optJSONArray("tracks")?.let { ta ->
-                        for (j in 0 until ta.length()) {
-                            val t = ta.getJSONObject(j)
-                            tracks.add(
-                                Track(
-                                    url = t.getString("url"),
-                                    title = t.optString("title", ""),
-                                    artist = t.optString("artist", ""),
-                                    durationSec = t.optLong("dur", 0L),
-                                    thumbnail = t.optString("thumb", "").ifEmpty { null }
-                                )
+        }
+        root.optJSONArray("playlists")?.let { arr ->
+            for (i in 0 until arr.length()) {
+                val o = arr.getJSONObject(i)
+                val id = o.getString("id")
+                val tracks = ArrayList<Track>()
+                o.optJSONArray("tracks")?.let { ta ->
+                    for (j in 0 until ta.length()) {
+                        val t = ta.getJSONObject(j)
+                        tracks.add(
+                            Track(
+                                url = t.getString("url"),
+                                title = t.optString("title", ""),
+                                artist = t.optString("artist", ""),
+                                durationSec = t.optLong("dur", 0L),
+                                thumbnail = t.optString("thumb", "").ifEmpty { null }
                             )
-                        }
+                        )
                     }
-                    playlistMap[id] = Playlist(id, o.optString("name", "Playlist"), tracks, o.optLong("created", 0L))
                 }
+                playlistMap[id] = Playlist(id, o.optString("name", "Playlist"), tracks, o.optLong("created", 0L))
             }
-        } catch (e: Exception) {
-            searchList.clear()
-            playMap.clear()
-            downloadMap.clear()
-            playlistMap.clear()
         }
     }
 
-    private fun save() {
-        try {
-            val root = JSONObject()
-            root.put("searches", JSONArray(searchList))
+    private fun buildJson(includeDownloads: Boolean): JSONObject {
+        val root = JSONObject()
+        root.put("searches", JSONArray(searchList))
 
-            val plays = JSONArray()
-            playMap.values.forEach { p ->
-                plays.put(
-                    JSONObject()
-                        .put("url", p.url)
-                        .put("title", p.title)
-                        .put("artist", p.artist)
-                        .put("thumb", p.thumbnail ?: "")
-                        .put("count", p.count)
-                        .put("last", p.lastPlayed)
-                )
-            }
-            root.put("plays", plays)
+        val plays = JSONArray()
+        playMap.values.forEach { p ->
+            plays.put(
+                JSONObject()
+                    .put("url", p.url)
+                    .put("title", p.title)
+                    .put("artist", p.artist)
+                    .put("thumb", p.thumbnail ?: "")
+                    .put("count", p.count)
+                    .put("last", p.lastPlayed)
+            )
+        }
+        root.put("plays", plays)
 
+        if (includeDownloads) {
             val downloads = JSONArray()
             downloadMap.values.forEach { d ->
                 downloads.put(
@@ -297,31 +318,36 @@ class LocalStore private constructor(context: Context) {
                 )
             }
             root.put("downloads", downloads)
+        }
 
-            val playlists = JSONArray()
-            playlistMap.values.forEach { p ->
-                val ta = JSONArray()
-                p.tracks.forEach { t ->
-                    ta.put(
-                        JSONObject()
-                            .put("url", t.url)
-                            .put("title", t.title)
-                            .put("artist", t.artist)
-                            .put("dur", t.durationSec)
-                            .put("thumb", t.thumbnail ?: "")
-                    )
-                }
-                playlists.put(
+        val playlists = JSONArray()
+        playlistMap.values.forEach { p ->
+            val ta = JSONArray()
+            p.tracks.forEach { t ->
+                ta.put(
                     JSONObject()
-                        .put("id", p.id)
-                        .put("name", p.name)
-                        .put("created", p.createdAt)
-                        .put("tracks", ta)
+                        .put("url", t.url)
+                        .put("title", t.title)
+                        .put("artist", t.artist)
+                        .put("dur", t.durationSec)
+                        .put("thumb", t.thumbnail ?: "")
                 )
             }
-            root.put("playlists", playlists)
+            playlists.put(
+                JSONObject()
+                    .put("id", p.id)
+                    .put("name", p.name)
+                    .put("created", p.createdAt)
+                    .put("tracks", ta)
+            )
+        }
+        root.put("playlists", playlists)
+        return root
+    }
 
-            file.writeText(root.toString())
+    private fun save() {
+        try {
+            file.writeText(buildJson(includeDownloads = true).toString())
         } catch (e: IOException) {
             // Sem espaço ou sem permissão: o app continua funcionando, só não guarda
         }

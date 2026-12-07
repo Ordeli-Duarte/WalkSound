@@ -33,6 +33,11 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
         private set
     var accent by mutableStateOf(Color(prefs.getInt("accent", DefaultAccent.toArgb())))
         private set
+    /** Cor de fundo escolhida (null = automática, conforme o tema). */
+    var background by mutableStateOf<Color?>(
+        if (prefs.getBoolean("bg_enabled", false)) Color(prefs.getInt("bg_color", 0)) else null
+    )
+        private set
     var language by mutableStateOf(prefs.getString("language", "system") ?: "system")
         private set
     var profileName by mutableStateOf(prefs.getString("name", "") ?: "")
@@ -50,6 +55,24 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
     fun updateAccent(color: Color) {
         accent = color
         prefs.edit().putInt("accent", color.toArgb()).apply()
+    }
+
+    /** Escolhe a cor de fundo (null volta ao automático). */
+    fun updateBackground(color: Color?) {
+        background = color
+        prefs.edit()
+            .putBoolean("bg_enabled", color != null)
+            .putInt("bg_color", color?.toArgb() ?: 0)
+            .apply()
+    }
+
+    /** Relê as configurações salvas (usado depois de restaurar um backup). */
+    fun reload() {
+        themeMode = ThemeMode.from(prefs.getString("theme", null))
+        accent = Color(prefs.getInt("accent", DefaultAccent.toArgb()))
+        background = if (prefs.getBoolean("bg_enabled", false)) Color(prefs.getInt("bg_color", 0)) else null
+        language = prefs.getString("language", "system") ?: "system"
+        profileName = prefs.getString("name", "") ?: ""
     }
 
     /** O idioma é aplicado pela tela (recreate) logo depois de salvar. */

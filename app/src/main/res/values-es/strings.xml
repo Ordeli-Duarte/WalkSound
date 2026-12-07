@@ -166,4 +166,36 @@
         <item quantity="many">%d de canciones</item>
         <item quantity="other">%d canciones</item>
     </plurals>
+    <string name="bg_title">Color de fondo</string>
+    <string name="bg_desc">Elige cualquier color. La app crea tonos más oscuros o más claros para las tarjetas y los botones, de modo que los objetos destaquen.</string>
+    <string name="bg_auto">Automático</string>
+    <string name="color_custom">Color personalizado</string>
+    <string name="picker_title">Elegir color</string>
+    <string name="picker_hex">Código hexadecimal</string>
+    <string name="picker_apply">Aplicar</string>
+    <string name="picker_preview">Vista previa</string>
+    <string name="palette_rule">Fondo 60 % · Superficies 30 % · Acento 10 %</string>
+    <string name="settings_playback">Reproducción</string>
+    <string name="settings_backup">Copia de seguridad</string>
+    <string name="pb_normalize">Normalización de volumen</string>
+    <string name="pb_normalize_desc">Iguala el volumen entre canciones.</string>
+    <string name="pb_smart">Cola inteligente</string>
+    <string name="pb_smart_desc">Cuando termina la cola, sigue con canciones parecidas.</string>
+    <string name="pb_fade">Transición suave entre canciones</string>
+    <string name="pb_fade_desc">Una canción baja de volumen y la siguiente sube. Las canciones no se superponen.</string>
+    <string name="pb_fade_off">Desactivada</string>
+    <string name="pb_fade_seconds">%1$d s</string>
+    <string name="backup_desc">Guarda tus listas, historial, búsquedas y ajustes en un archivo. No incluye las canciones descargadas ni tu foto.</string>
+    <string name="backup_create">Crear copia</string>
+    <string name="backup_restore">Restaurar copia</string>
+    <string name="backup_done">Copia guardada.</string>
+    <string name="backup_restored">Copia restaurada.</string>
+    <string name="backup_failed">No se pudo leer este archivo de copia.</string>
+    <string name="backup_confirm_title">¿Restaurar esta copia?</string>
+    <string name="backup_confirm_text">Tus listas, historial y ajustes actuales se sustituirán.</string>
+    <string name="lyrics_export">Guardar letra como .txt</string>
+    <string name="lyrics_saved">Letra guardada.</string>
+    <string name="queue_title">Cola</string>
+    <string name="widget_description">Controla tu música desde la pantalla de inicio.</string>
+    <string name="auto_playlists">Listas</string>
 </resources>

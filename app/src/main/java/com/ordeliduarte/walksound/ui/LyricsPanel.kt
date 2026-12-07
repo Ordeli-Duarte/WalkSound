@@ -1,5 +1,8 @@
 package com.ordeliduarte.walksound.ui
 
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -10,8 +13,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -21,11 +26,35 @@ import com.ordeliduarte.walksound.player.PlayerViewModel
 /**
  * Letra da música, num cartão embaixo do player (como no Spotify): você rola a tela para lê-la.
  * Quando é sincronizada, a linha atual fica destacada e tocar numa linha pula para ela.
+ * O botão no fim salva a letra como arquivo .txt, numa pasta que você escolher.
  */
 @Composable
 fun LyricsCard(vm: PlayerViewModel, modifier: Modifier = Modifier) {
     val lyrics = vm.lyrics
     val dim = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f)
+    val context = LocalContext.current
+    val savedMessage = stringResource(R.string.lyrics_saved)
+
+    val exportLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("text/plain")
+    ) { uri ->
+        val current = vm.lyrics
+        if (uri != null && current != null) {
+            val artist = vm.artist.removeSuffix(" - Topic")
+            val body = buildString {
+                append(vm.title)
+                if (artist.isNotBlank()) append(" — ").append(artist)
+                append("\n\n")
+                append(current.plain ?: current.synced.joinToString("\n") { it.text })
+            }
+            try {
+                context.contentResolver.openOutputStream(uri)?.use { it.write(body.toByteArray()) }
+                Toast.makeText(context, savedMessage, Toast.LENGTH_SHORT).show()
+            } catch (e: Exception) {
+                // sem permissão ou espaço: nada a fazer
+            }
+        }
+    }
 
     Surface(
         modifier = modifier,
@@ -60,6 +89,15 @@ fun LyricsCard(vm: PlayerViewModel, modifier: Modifier = Modifier) {
                     }
                 }
                 else -> Text(lyrics.plain.orEmpty(), style = MaterialTheme.typography.bodyLarge)
+            }
+
+            if (lyrics != null) {
+                Spacer(Modifier.height(8.dp))
+                TextButton(onClick = {
+                    val artist = vm.artist.removeSuffix(" - Topic")
+                    val name = (if (artist.isNotBlank()) "$artist - " else "") + vm.title
+                    exportLauncher.launch(name.replace(Regex("[\\\\/:*?\"<>|]"), "_") + ".txt")
+                }) { Text(stringResource(R.string.lyrics_export)) }
             }
         }
     }

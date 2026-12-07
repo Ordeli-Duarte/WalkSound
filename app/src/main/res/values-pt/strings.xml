@@ -165,4 +165,36 @@
         <item quantity="one">%d música</item>
         <item quantity="other">%d músicas</item>
     </plurals>
+    <string name="bg_title">Cor de fundo</string>
+    <string name="bg_desc">Escolha qualquer cor. O app cria tons mais escuros ou mais claros para os cartões e botões, para os objetos se destacarem.</string>
+    <string name="bg_auto">Automática</string>
+    <string name="color_custom">Cor personalizada</string>
+    <string name="picker_title">Escolher cor</string>
+    <string name="picker_hex">Código hexadecimal</string>
+    <string name="picker_apply">Aplicar</string>
+    <string name="picker_preview">Prévia</string>
+    <string name="palette_rule">Fundo 60% · Superfícies 30% · Destaque 10%</string>
+    <string name="settings_playback">Reprodução</string>
+    <string name="settings_backup">Backup e restauração</string>
+    <string name="pb_normalize">Normalização de volume</string>
+    <string name="pb_normalize_desc">Deixa o volume parecido entre as músicas.</string>
+    <string name="pb_smart">Fila inteligente</string>
+    <string name="pb_smart_desc">Quando a fila acaba, continua tocando músicas parecidas.</string>
+    <string name="pb_fade">Transição suave entre músicas</string>
+    <string name="pb_fade_desc">O final de uma música diminui e a próxima aumenta. As músicas não se sobrepõem.</string>
+    <string name="pb_fade_off">Desligada</string>
+    <string name="pb_fade_seconds">%1$d s</string>
+    <string name="backup_desc">Salva suas playlists, histórico, pesquisas e configurações em um arquivo. Músicas baixadas e a sua foto não entram.</string>
+    <string name="backup_create">Criar backup</string>
+    <string name="backup_restore">Restaurar backup</string>
+    <string name="backup_done">Backup salvo.</string>
+    <string name="backup_restored">Backup restaurado.</string>
+    <string name="backup_failed">Não foi possível ler este arquivo de backup.</string>
+    <string name="backup_confirm_title">Restaurar este backup?</string>
+    <string name="backup_confirm_text">Suas playlists, histórico e configurações atuais serão substituídos.</string>
+    <string name="lyrics_export">Salvar letra em .txt</string>
+    <string name="lyrics_saved">Letra salva.</string>
+    <string name="queue_title">Fila</string>
+    <string name="widget_description">Controle sua música pela tela inicial.</string>
+    <string name="auto_playlists">Playlists</string>
 </resources>

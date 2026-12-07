@@ -11,10 +11,22 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.ordeliduarte.walksound.data.PlaybackPrefs
 import kotlinx.coroutines.launch
 
 /** Estado do equalizador e das saídas de áudio (alto-falante, fones, Bluetooth...). */
 class AudioViewModel(app: Application) : AndroidViewModel(app) {
+
+    init {
+        PlaybackPrefs.init(app)
+    }
+
+    var normalize by mutableStateOf(PlaybackPrefs.normalize)
+        private set
+    var smartQueue by mutableStateOf(PlaybackPrefs.smartQueue)
+        private set
+    var fadeSeconds by mutableIntStateOf(PlaybackPrefs.fadeSeconds)
+        private set
 
     var eq by mutableStateOf(EqUi())
         private set
@@ -52,6 +64,29 @@ class AudioViewModel(app: Application) : AndroidViewModel(app) {
     fun selectOutput(device: AudioDeviceInfo?) {
         AudioEffects.setOutput(device)
         selectedOutputId = device?.id ?: -1
+    }
+
+    fun updateNormalize(value: Boolean) {
+        PlaybackPrefs.normalize = value
+        normalize = value
+    }
+
+    fun updateSmartQueue(value: Boolean) {
+        PlaybackPrefs.smartQueue = value
+        smartQueue = value
+    }
+
+    fun updateFade(seconds: Int) {
+        PlaybackPrefs.fadeSeconds = seconds
+        fadeSeconds = seconds
+    }
+
+    /** Relê as opções salvas (usado depois de restaurar um backup). */
+    fun reload() {
+        normalize = PlaybackPrefs.normalize
+        smartQueue = PlaybackPrefs.smartQueue
+        fadeSeconds = PlaybackPrefs.fadeSeconds
+        AudioEffects.reload()
     }
 
     fun setEqEnabled(enabled: Boolean) = AudioEffects.setEnabled(enabled)

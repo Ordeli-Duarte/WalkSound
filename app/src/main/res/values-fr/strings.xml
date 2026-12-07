@@ -166,4 +166,36 @@
         <item quantity="many">%d de morceaux</item>
         <item quantity="other">%d morceaux</item>
     </plurals>
+    <string name="bg_title">Couleur d’arrière-plan</string>
+    <string name="bg_desc">Choisissez n’importe quelle couleur. L’application crée des tons plus sombres ou plus clairs pour les cartes et les boutons afin que les éléments se distinguent.</string>
+    <string name="bg_auto">Automatique</string>
+    <string name="color_custom">Couleur personnalisée</string>
+    <string name="picker_title">Choisir une couleur</string>
+    <string name="picker_hex">Code hexadécimal</string>
+    <string name="picker_apply">Appliquer</string>
+    <string name="picker_preview">Aperçu</string>
+    <string name="palette_rule">Arrière-plan 60 % · Surfaces 30 % · Accent 10 %</string>
+    <string name="settings_playback">Lecture</string>
+    <string name="settings_backup">Sauvegarde et restauration</string>
+    <string name="pb_normalize">Normalisation du volume</string>
+    <string name="pb_normalize_desc">Égalise le volume entre les morceaux.</string>
+    <string name="pb_smart">File d’attente intelligente</string>
+    <string name="pb_smart_desc">Quand la file se termine, continue avec des morceaux similaires.</string>
+    <string name="pb_fade">Fondu entre les morceaux</string>
+    <string name="pb_fade_desc">Un morceau s’estompe et le suivant apparaît en fondu. Les morceaux ne se chevauchent pas.</string>
+    <string name="pb_fade_off">Désactivé</string>
+    <string name="pb_fade_seconds">%1$d s</string>
+    <string name="backup_desc">Enregistre vos playlists, votre historique, vos recherches et vos réglages dans un fichier. Les morceaux téléchargés et votre photo ne sont pas inclus.</string>
+    <string name="backup_create">Créer une sauvegarde</string>
+    <string name="backup_restore">Restaurer une sauvegarde</string>
+    <string name="backup_done">Sauvegarde enregistrée.</string>
+    <string name="backup_restored">Sauvegarde restaurée.</string>
+    <string name="backup_failed">Impossible de lire ce fichier de sauvegarde.</string>
+    <string name="backup_confirm_title">Restaurer cette sauvegarde ?</string>
+    <string name="backup_confirm_text">Vos playlists, votre historique et vos réglages actuels seront remplacés.</string>
+    <string name="lyrics_export">Enregistrer les paroles en .txt</string>
+    <string name="lyrics_saved">Paroles enregistrées.</string>
+    <string name="queue_title">File d’attente</string>
+    <string name="widget_description">Contrôlez votre musique depuis l’écran d’accueil.</string>
+    <string name="auto_playlists">Playlists</string>
 </resources>

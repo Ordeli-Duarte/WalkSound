@@ -12,14 +12,18 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Download
@@ -32,6 +36,7 @@ import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material.icons.filled.Speed
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -125,6 +130,7 @@ fun FullPlayer(vm: PlayerViewModel, onClose: () -> Unit, onOpenArtist: (String) 
     BackHandler(onBack = onClose)
 
     var speedMenu by remember { mutableStateOf(false) }
+    var showQueue by remember { mutableStateOf(false) }
     var addTarget by remember { mutableStateOf<Track?>(null) }
     var dragging by remember { mutableStateOf(false) }
     var dragValue by remember { mutableFloatStateOf(0f) }
@@ -285,6 +291,10 @@ fun FullPlayer(vm: PlayerViewModel, onClose: () -> Unit, onOpenArtist: (String) 
                     }
                 }
 
+                IconButton(onClick = { showQueue = true }) {
+                    Icon(Icons.AutoMirrored.Filled.List, contentDescription = stringResource(R.string.queue_title), tint = dim)
+                }
+
                 IconButton(onClick = { if (vm.currentId.isNotEmpty()) addTarget = vm.currentTrack() }) {
                     Icon(Icons.Default.Add, contentDescription = stringResource(R.string.playlist_add), tint = dim)
                 }
@@ -324,6 +334,49 @@ fun FullPlayer(vm: PlayerViewModel, onClose: () -> Unit, onOpenArtist: (String) 
     }
 
     AddToPlaylistDialog(vm, addTarget) { addTarget = null }
+    if (showQueue) QueueDialog(vm) { showQueue = false }
+}
+
+/** Fila de reprodução: toque numa música para pular para ela. */
+@Composable
+private fun QueueDialog(vm: PlayerViewModel, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.queue_title)) },
+        text = {
+            LazyColumn(Modifier.heightIn(max = 380.dp)) {
+                itemsIndexed(vm.queue) { index, track ->
+                    val current = index == vm.queueIndex
+                    Column(
+                        Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                vm.jumpTo(index)
+                                onDismiss()
+                            }
+                            .padding(vertical = 8.dp)
+                    ) {
+                        Text(
+                            track.title,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            color = if (current) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            track.artist.removeSuffix(" - Topic"),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.player_close)) }
+        }
+    )
 }
 
 private val SPEEDS = listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 2f)

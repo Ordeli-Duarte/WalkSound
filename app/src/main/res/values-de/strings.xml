@@ -165,4 +165,36 @@
         <item quantity="one">%d Song</item>
         <item quantity="other">%d Songs</item>
     </plurals>
+    <string name="bg_title">Hintergrundfarbe</string>
+    <string name="bg_desc">Wähle eine beliebige Farbe. Die App erstellt dunklere oder hellere Töne für Karten und Schaltflächen, damit sich Objekte voneinander abheben.</string>
+    <string name="bg_auto">Automatisch</string>
+    <string name="color_custom">Eigene Farbe</string>
+    <string name="picker_title">Farbe wählen</string>
+    <string name="picker_hex">Hex-Code</string>
+    <string name="picker_apply">Übernehmen</string>
+    <string name="picker_preview">Vorschau</string>
+    <string name="palette_rule">Hintergrund 60 % · Flächen 30 % · Akzent 10 %</string>
+    <string name="settings_playback">Wiedergabe</string>
+    <string name="settings_backup">Sicherung und Wiederherstellung</string>
+    <string name="pb_normalize">Lautstärke-Normalisierung</string>
+    <string name="pb_normalize_desc">Gleicht die Lautstärke zwischen Songs an.</string>
+    <string name="pb_smart">Intelligente Warteschlange</string>
+    <string name="pb_smart_desc">Wenn die Warteschlange endet, werden ähnliche Songs weitergespielt.</string>
+    <string name="pb_fade">Überblenden zwischen Songs</string>
+    <string name="pb_fade_desc">Ein Song wird ausgeblendet, der nächste eingeblendet. Die Songs überlappen sich nicht.</string>
+    <string name="pb_fade_off">Aus</string>
+    <string name="pb_fade_seconds">%1$d s</string>
+    <string name="backup_desc">Speichert deine Playlists, deinen Verlauf, deine Suchanfragen und Einstellungen in einer Datei. Heruntergeladene Songs und dein Foto sind nicht enthalten.</string>
+    <string name="backup_create">Sicherung erstellen</string>
+    <string name="backup_restore">Sicherung wiederherstellen</string>
+    <string name="backup_done">Sicherung gespeichert.</string>
+    <string name="backup_restored">Sicherung wiederhergestellt.</string>
+    <string name="backup_failed">Diese Sicherungsdatei konnte nicht gelesen werden.</string>
+    <string name="backup_confirm_title">Diese Sicherung wiederherstellen?</string>
+    <string name="backup_confirm_text">Deine aktuellen Playlists, dein Verlauf und deine Einstellungen werden ersetzt.</string>
+    <string name="lyrics_export">Songtext als .txt speichern</string>
+    <string name="lyrics_saved">Songtext gespeichert.</string>
+    <string name="queue_title">Warteschlange</string>
+    <string name="widget_description">Steuere deine Musik vom Startbildschirm aus.</string>
+    <string name="auto_playlists">Playlists</string>
 </resources>

@@ -166,4 +166,36 @@
         <item quantity="one">%d song</item>
         <item quantity="other">%d songs</item>
     </plurals>
+    <string name="bg_title">Background color</string>
+    <string name="bg_desc">Pick any color. The app creates darker or lighter shades for cards and buttons so objects stand out.</string>
+    <string name="bg_auto">Automatic</string>
+    <string name="color_custom">Custom color</string>
+    <string name="picker_title">Pick a color</string>
+    <string name="picker_hex">Hex code</string>
+    <string name="picker_apply">Apply</string>
+    <string name="picker_preview">Preview</string>
+    <string name="palette_rule">Background 60% · Surfaces 30% · Accent 10%</string>
+    <string name="settings_playback">Playback</string>
+    <string name="settings_backup">Backup and restore</string>
+    <string name="pb_normalize">Volume normalization</string>
+    <string name="pb_normalize_desc">Evens out the loudness between songs.</string>
+    <string name="pb_smart">Smart queue</string>
+    <string name="pb_smart_desc">When the queue ends, keeps playing similar songs.</string>
+    <string name="pb_fade">Fade between songs</string>
+    <string name="pb_fade_desc">Fades a song out and the next one in. Songs don’t overlap.</string>
+    <string name="pb_fade_off">Off</string>
+    <string name="pb_fade_seconds">%1$d s</string>
+    <string name="backup_desc">Saves your playlists, listening history, searches and settings in one file. Downloaded songs and your photo are not included.</string>
+    <string name="backup_create">Create backup</string>
+    <string name="backup_restore">Restore backup</string>
+    <string name="backup_done">Backup saved.</string>
+    <string name="backup_restored">Backup restored.</string>
+    <string name="backup_failed">Couldn’t read this backup file.</string>
+    <string name="backup_confirm_title">Restore this backup?</string>
+    <string name="backup_confirm_text">Your current playlists, history and settings will be replaced.</string>
+    <string name="lyrics_export">Save lyrics as .txt</string>
+    <string name="lyrics_saved">Lyrics saved.</string>
+    <string name="queue_title">Queue</string>
+    <string name="widget_description">Control your music from the home screen.</string>
+    <string name="auto_playlists">Playlists</string>
 </resources>

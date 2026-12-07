@@ -24,7 +24,7 @@ android {
         minSdk = 26
         targetSdk = 35
         versionCode = System.getenv("VERSION_CODE")?.toIntOrNull() ?: 1
-        versionName = System.getenv("VERSION_NAME") ?: "0.5.0"
+        versionName = System.getenv("VERSION_NAME") ?: "0.6.0"
 
         buildConfigField("String", "KOTLIN_VERSION", "\"$kotlinVersion\"")
         buildConfigField("String", "AGP_VERSION", "\"$agpVersion\"")
@@ -111,6 +111,7 @@ dependencies {
     // Reprodução de áudio
     implementation("androidx.media3:media3-exoplayer:$media3Version")
     implementation("androidx.media3:media3-session:$media3Version")
+    implementation("com.google.guava:guava:33.3.1-android")
 
     // Busca e links de áudio (YouTube Music)
     implementation("com.github.TeamNewPipe:NewPipeExtractor:v$newPipeVersion")

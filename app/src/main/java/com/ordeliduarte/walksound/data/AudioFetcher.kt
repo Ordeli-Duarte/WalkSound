@@ -54,7 +54,10 @@ object AudioFetcher {
         LocalStore.get(context).getDownload(videoUrl)?.let { d ->
             if (d.isDone) {
                 val local = File(d.file)
-                if (local.exists() && local.length() > 0) return local
+                if (local.exists() && local.length() > 0) {
+                    measureLoudness(context, videoUrl, local)
+                    return local
+                }
             }
         }
 
@@ -66,6 +69,7 @@ object AudioFetcher {
         synchronized(locks.getOrPut(key) { Any() }) {
             if (file.exists() && file.length() > 0) {
                 file.setLastModified(System.currentTimeMillis())
+                measureLoudness(context, videoUrl, file)
                 return file
             }
             val streamUrl = YouTubeSource.audioUrl(videoUrl)
@@ -78,7 +82,18 @@ object AudioFetcher {
                 throw e
             }
             trim(dir)
+            measureLoudness(context, videoUrl, file)
             return file
+        }
+    }
+
+    /** Mede o volume da música para a normalização (se estiver ligada). Falhas são ignoradas. */
+    private fun measureLoudness(context: Context, videoUrl: String, file: File) {
+        try {
+            PlaybackPrefs.init(context)
+            if (PlaybackPrefs.normalize) Loudness.ensure(context, videoUrl, file)
+        } catch (e: Exception) {
+            // sem normalização para esta música
         }
     }
 

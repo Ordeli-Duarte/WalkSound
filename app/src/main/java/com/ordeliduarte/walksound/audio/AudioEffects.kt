@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.SharedPreferences
 import android.media.AudioDeviceInfo
 import android.media.audiofx.Equalizer
+import android.media.audiofx.LoudnessEnhancer
 import androidx.annotation.StringRes
 import androidx.media3.exoplayer.ExoPlayer
 import com.ordeliduarte.walksound.R
@@ -51,6 +52,8 @@ object AudioEffects {
 
     private lateinit var prefs: SharedPreferences
     private var equalizer: Equalizer? = null
+    private var enhancer: LoudnessEnhancer? = null
+    private var pendingBoostMb = 0
 
     private val _ui = MutableStateFlow(EqUi())
     val ui: StateFlow<EqUi> = _ui
@@ -70,6 +73,18 @@ object AudioEffects {
     fun init(context: Context) {
         if (::prefs.isInitialized) return
         prefs = context.applicationContext.getSharedPreferences("audio", Context.MODE_PRIVATE)
+        loadFromPrefs()
+    }
+
+    /** Lê de novo as preferências salvas (usado depois de restaurar um backup). */
+    @Synchronized
+    fun reload() {
+        if (!::prefs.isInitialized) return
+        loadFromPrefs()
+        applyToHardware()
+    }
+
+    private fun loadFromPrefs() {
         val centers = (prefs.getString("eq_centers", "") ?: "").split(",").mapNotNull { it.toIntOrNull() }
         if (centers.isNotEmpty()) {
             _ui.value = EqUi(
@@ -116,6 +131,29 @@ object AudioEffects {
         } catch (e: Exception) {
             equalizer = null
         }
+        try {
+            enhancer?.release()
+            enhancer = LoudnessEnhancer(sessionId)
+            applyBoost()
+        } catch (e: Exception) {
+            enhancer = null
+        }
+    }
+
+    /** Aumenta o volume de uma música muito baixa (milibéis; 0 desliga). */
+    fun setBoostMb(mb: Int) {
+        pendingBoostMb = mb.coerceIn(0, 1500)
+        applyBoost()
+    }
+
+    private fun applyBoost() {
+        val e = enhancer ?: return
+        try {
+            e.setTargetGain(pendingBoostMb)
+            e.setEnabled(pendingBoostMb > 0)
+        } catch (ex: Exception) {
+            // o aparelho recusou: segue sem reforço
+        }
     }
 
     @Synchronized
@@ -126,6 +164,12 @@ object AudioEffects {
             // já liberado
         }
         equalizer = null
+        try {
+            enhancer?.release()
+        } catch (e: Exception) {
+            // já liberado
+        }
+        enhancer = null
     }
 
     fun setEnabled(enabled: Boolean) {

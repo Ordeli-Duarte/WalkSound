@@ -46,7 +46,7 @@ fun WalkSoundApp(
     audio: AudioViewModel,
     onPickPhoto: () -> Unit
 ) {
-    WalkSoundTheme(mode = settings.themeMode, accent = settings.accent) {
+    WalkSoundTheme(mode = settings.themeMode, accent = settings.accent, background = settings.background) {
         var tab by rememberSaveable { mutableStateOf(Tab.Inicio) }
         var page by rememberSaveable { mutableStateOf<SettingsPage?>(null) }
         var expanded by rememberSaveable { mutableStateOf(false) }

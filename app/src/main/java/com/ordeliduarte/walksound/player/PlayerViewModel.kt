@@ -28,6 +28,7 @@ import com.ordeliduarte.walksound.data.LocalStore
 import com.ordeliduarte.walksound.data.Lyrics
 import com.ordeliduarte.walksound.data.LyricsResult
 import com.ordeliduarte.walksound.data.Mix
+import com.ordeliduarte.walksound.data.PlaybackPrefs
 import com.ordeliduarte.walksound.data.PlayStat
 import com.ordeliduarte.walksound.data.Playlist
 import com.ordeliduarte.walksound.data.SpotifyImport
@@ -111,6 +112,13 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
     var playbackError by mutableStateOf<String?>(null)
         private set
 
+    // ---- Fila ----
+    var queue by mutableStateOf<List<Track>>(emptyList())
+        private set
+    var queueIndex by mutableIntStateOf(0)
+        private set
+    private var smartJob: Job? = null
+
     // ---- Letra ----
     var lyrics by mutableStateOf<LyricsResult?>(null)
         private set
@@ -125,9 +133,13 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
     private val listener = object : Player.Listener {
         override fun onEvents(player: Player, events: Player.Events) {
             sync(player)
+            if (events.containsAny(Player.EVENT_TIMELINE_CHANGED, Player.EVENT_MEDIA_ITEM_TRANSITION)) {
+                syncQueue(player)
+            }
         }
 
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+            controller?.let { extendQueueIfNeeded(it) }
             countJob?.cancel()
             val id = mediaItem?.mediaId.orEmpty()
             if (id.isEmpty()) return
@@ -150,12 +162,14 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
 
     init {
         val context = getApplication<Application>()
+        PlaybackPrefs.init(context)
         val token = SessionToken(context, ComponentName(context, PlaybackService::class.java))
         val future = MediaController.Builder(context, token).buildAsync()
         future.addListener({
             controller = future.get().also {
                 it.addListener(listener)
                 sync(it)
+                syncQueue(it)
             }
         }, ContextCompat.getMainExecutor(context))
 
@@ -176,6 +190,70 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         speed = player.playbackParameters.speed
         durationMs = player.duration.takeIf { it != C.TIME_UNSET } ?: 0L
         positionMs = player.currentPosition
+        queueIndex = player.currentMediaItemIndex
+    }
+
+    private fun syncQueue(player: Player) {
+        queue = (0 until player.mediaItemCount).map { i ->
+            val item = player.getMediaItemAt(i)
+            Track(
+                url = item.mediaId,
+                title = item.mediaMetadata.title?.toString().orEmpty(),
+                artist = item.mediaMetadata.artist?.toString().orEmpty(),
+                durationSec = 0L,
+                thumbnail = item.mediaMetadata.artworkUri?.toString()
+            )
+        }
+        queueIndex = player.currentMediaItemIndex
+    }
+
+    /**
+     * Fila inteligente: quando chega na última música da fila, busca mais músicas do mesmo
+     * artista (que ainda não estão na fila) e as adiciona, para a música não parar.
+     */
+    private fun extendQueueIfNeeded(player: Player) {
+        if (!PlaybackPrefs.smartQueue) return
+        if (player.shuffleModeEnabled || player.repeatMode != Player.REPEAT_MODE_OFF) return
+        val count = player.mediaItemCount
+        if (count == 0 || player.currentMediaItemIndex < count - 1) return
+        if (smartJob?.isActive == true) return
+
+        val current = player.currentMediaItem ?: return
+        val seed = cleanArtist(current.mediaMetadata.artist?.toString().orEmpty())
+            .ifEmpty { current.mediaMetadata.title?.toString().orEmpty() }
+        if (seed.isEmpty()) return
+        val inQueue = (0 until count).map { player.getMediaItemAt(it).mediaId }.toSet()
+
+        smartJob = viewModelScope.launch {
+            val found = withContext(Dispatchers.IO) {
+                try {
+                    YouTubeSource.search(seed)
+                } catch (e: Exception) {
+                    emptyList()
+                }
+            }
+            val fresh = found.filter { it.url !in inQueue }.take(10)
+            if (fresh.isNotEmpty()) controller?.addMediaItems(fresh.map { it.toMediaItem() })
+        }
+    }
+
+    /** Pula para uma música da fila. */
+    fun jumpTo(index: Int) {
+        val c = controller ?: return
+        if (index !in 0 until c.mediaItemCount) return
+        c.seekToDefaultPosition(index)
+        c.play()
+    }
+
+    /** Relê os dados do aparelho (depois de restaurar um backup). */
+    fun reloadFromStore() {
+        searchHistory = store.searches
+        plays = store.plays
+        playlists = store.playlists()
+        refreshDownloads()
+        recommendationKey = ""
+        mixes = emptyList()
+        recommended = emptyList()
     }
 
     private fun recordPlay(item: MediaItem) {
@@ -541,23 +619,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         super.onCleared()
     }
 
-    private fun Track.toMediaItem(): MediaItem {
-        val uri = Uri.Builder()
-            .scheme(PlaybackService.SCHEME)
-            .authority("yt")
-            .appendQueryParameter("u", url)
-            .build()
-        val meta = MediaMetadata.Builder()
-            .setTitle(title)
-            .setArtist(artist)
-            .setArtworkUri(thumbnail?.let { Uri.parse(it) })
-            .build()
-        return MediaItem.Builder()
-            .setMediaId(url)
-            .setUri(uri)
-            .setMediaMetadata(meta)
-            .build()
-    }
+    private fun Track.toMediaItem(): MediaItem = PlaybackService.mediaItem(this)
 
     companion object {
         private const val THREE_DAYS_MS = 3L * 24 * 60 * 60 * 1000
