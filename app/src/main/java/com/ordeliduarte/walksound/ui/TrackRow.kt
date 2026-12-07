@@ -36,6 +36,36 @@ import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.ordeliduarte.walksound.R
 import com.ordeliduarte.walksound.data.Track
+import com.ordeliduarte.walksound.player.PlayerViewModel
+
+/** Uma ação do menu de três pontinhos de uma música. */
+data class RowAction(val label: String, val enabled: Boolean = true, val onClick: () -> Unit)
+
+/** Ações padrão de uma música: baixar / remover download e adicionar a uma playlist (+ extras da tela). */
+@Composable
+fun trackActions(
+    vm: PlayerViewModel,
+    track: Track,
+    onAddToPlaylist: (Track) -> Unit,
+    extra: List<RowAction> = emptyList()
+): List<RowAction> {
+    val downloaded = track.url in vm.downloadedUrls
+    val busy = track.url in vm.downloading
+    val downloadLabel = stringResource(
+        when {
+            busy -> R.string.dl_downloading
+            downloaded -> R.string.menu_remove_download
+            else -> R.string.menu_download
+        }
+    )
+    val addLabel = stringResource(R.string.playlist_add)
+    return listOf(
+        RowAction(downloadLabel, enabled = !busy) {
+            if (downloaded) vm.removeDownload(track.url) else vm.download(track)
+        },
+        RowAction(addLabel) { onAddToPlaylist(track) }
+    ) + extra
+}
 
 /**
  * Linha de música: capa, título (com o pontinho de "disponível offline"), artista e um
@@ -47,9 +77,8 @@ fun TrackRow(
     downloaded: Boolean,
     downloading: Boolean,
     showDuration: Boolean,
-    onClick: () -> Unit,
-    onDownload: () -> Unit,
-    onRemove: () -> Unit
+    actions: List<RowAction>,
+    onClick: () -> Unit
 ) {
     var menu by remember { mutableStateOf(false) }
 
@@ -91,14 +120,14 @@ fun TrackRow(
                 )
             }
             Text(
-                track.artist,
+                track.artist.removeSuffix(" - Topic"),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f)
             )
         }
-        if (showDuration) {
+        if (showDuration && track.durationSec > 0) {
             Spacer(Modifier.width(8.dp))
             Text(
                 formatTime(track.durationSec * 1000),
@@ -111,24 +140,16 @@ fun TrackRow(
                 Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.menu_more))
             }
             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                DropdownMenuItem(
-                    text = {
-                        Text(
-                            stringResource(
-                                when {
-                                    downloading -> R.string.dl_downloading
-                                    downloaded -> R.string.menu_remove_download
-                                    else -> R.string.menu_download
-                                }
-                            )
-                        )
-                    },
-                    enabled = !downloading,
-                    onClick = {
-                        menu = false
-                        if (downloaded) onRemove() else onDownload()
-                    }
-                )
+                actions.forEach { action ->
+                    DropdownMenuItem(
+                        text = { Text(action.label) },
+                        enabled = action.enabled,
+                        onClick = {
+                            menu = false
+                            action.onClick()
+                        }
+                    )
+                }
             }
         }
     }

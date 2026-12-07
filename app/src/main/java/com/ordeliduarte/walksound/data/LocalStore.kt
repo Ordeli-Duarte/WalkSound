@@ -5,6 +5,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 import java.io.IOException
+import java.util.UUID
 
 /** Quantas vezes uma música foi ouvida e quando foi a última vez. */
 data class PlayStat(
@@ -17,6 +18,14 @@ data class PlayStat(
 ) {
     fun toTrack() = Track(url, title, artist, 0L, thumbnail)
 }
+
+/** Playlist criada pelo usuário (ou importada). */
+data class Playlist(
+    val id: String,
+    val name: String,
+    val tracks: List<Track>,
+    val createdAt: Long
+)
 
 /** Uma música baixada (ou que falhou ao baixar). */
 data class DownloadItem(
@@ -52,6 +61,7 @@ class LocalStore private constructor(context: Context) {
     private val searchList = ArrayList<String>()
     private val playMap = LinkedHashMap<String, PlayStat>()
     private val downloadMap = LinkedHashMap<String, DownloadItem>()
+    private val playlistMap = LinkedHashMap<String, Playlist>()
 
     val searches: List<String> get() = synchronized(this) { searchList.toList() }
     val plays: List<PlayStat> get() = synchronized(this) { playMap.values.toList() }
@@ -133,6 +143,53 @@ class LocalStore private constructor(context: Context) {
         save()
     }
 
+    // ---- Playlists ----
+
+    @Synchronized
+    fun playlists(): List<Playlist> = playlistMap.values.sortedByDescending { it.createdAt }
+
+    @Synchronized
+    fun createPlaylist(name: String, tracks: List<Track> = emptyList()): Playlist {
+        val playlist = Playlist(
+            id = UUID.randomUUID().toString(),
+            name = name.trim().ifEmpty { "Playlist" },
+            tracks = tracks.distinctBy { it.url },
+            createdAt = System.currentTimeMillis()
+        )
+        playlistMap[playlist.id] = playlist
+        save()
+        return playlist
+    }
+
+    @Synchronized
+    fun renamePlaylist(id: String, name: String) {
+        val p = playlistMap[id] ?: return
+        playlistMap[id] = p.copy(name = name.trim().ifEmpty { p.name })
+        save()
+    }
+
+    @Synchronized
+    fun deletePlaylist(id: String) {
+        playlistMap.remove(id)
+        save()
+    }
+
+    @Synchronized
+    fun addToPlaylist(id: String, tracks: List<Track>) {
+        val p = playlistMap[id] ?: return
+        val existing = p.tracks.map { it.url }.toSet()
+        val added = tracks.filter { it.url !in existing }.distinctBy { it.url }
+        playlistMap[id] = p.copy(tracks = p.tracks + added)
+        save()
+    }
+
+    @Synchronized
+    fun removeFromPlaylist(id: String, url: String) {
+        val p = playlistMap[id] ?: return
+        playlistMap[id] = p.copy(tracks = p.tracks.filter { it.url != url })
+        save()
+    }
+
     // ---- Arquivo ----
 
     private fun load() {
@@ -174,10 +231,33 @@ class LocalStore private constructor(context: Context) {
                     )
                 }
             }
+            root.optJSONArray("playlists")?.let { arr ->
+                for (i in 0 until arr.length()) {
+                    val o = arr.getJSONObject(i)
+                    val id = o.getString("id")
+                    val tracks = ArrayList<Track>()
+                    o.optJSONArray("tracks")?.let { ta ->
+                        for (j in 0 until ta.length()) {
+                            val t = ta.getJSONObject(j)
+                            tracks.add(
+                                Track(
+                                    url = t.getString("url"),
+                                    title = t.optString("title", ""),
+                                    artist = t.optString("artist", ""),
+                                    durationSec = t.optLong("dur", 0L),
+                                    thumbnail = t.optString("thumb", "").ifEmpty { null }
+                                )
+                            )
+                        }
+                    }
+                    playlistMap[id] = Playlist(id, o.optString("name", "Playlist"), tracks, o.optLong("created", 0L))
+                }
+            }
         } catch (e: Exception) {
             searchList.clear()
             playMap.clear()
             downloadMap.clear()
+            playlistMap.clear()
         }
     }
 
@@ -217,6 +297,29 @@ class LocalStore private constructor(context: Context) {
                 )
             }
             root.put("downloads", downloads)
+
+            val playlists = JSONArray()
+            playlistMap.values.forEach { p ->
+                val ta = JSONArray()
+                p.tracks.forEach { t ->
+                    ta.put(
+                        JSONObject()
+                            .put("url", t.url)
+                            .put("title", t.title)
+                            .put("artist", t.artist)
+                            .put("dur", t.durationSec)
+                            .put("thumb", t.thumbnail ?: "")
+                    )
+                }
+                playlists.put(
+                    JSONObject()
+                        .put("id", p.id)
+                        .put("name", p.name)
+                        .put("created", p.createdAt)
+                        .put("tracks", ta)
+                )
+            }
+            root.put("playlists", playlists)
 
             file.writeText(root.toString())
         } catch (e: IOException) {

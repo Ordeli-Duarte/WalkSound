@@ -19,6 +19,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -49,10 +50,21 @@ fun WalkSoundApp(
         var tab by rememberSaveable { mutableStateOf(Tab.Inicio) }
         var page by rememberSaveable { mutableStateOf<SettingsPage?>(null) }
         var expanded by rememberSaveable { mutableStateOf(false) }
+        var stack by remember { mutableStateOf(listOf<Detail>()) }
 
         // Voltar dentro das configurações: sub-tela -> menu -> início
         BackHandler(enabled = page != null) {
             page = if (page == SettingsPage.Main) null else SettingsPage.Main
+        }
+        // Voltar nas telas de artista, álbum e playlist
+        BackHandler(enabled = page == null && stack.isNotEmpty()) {
+            stack = stack.dropLast(1)
+        }
+
+        val openArtist: (String) -> Unit = { name ->
+            expanded = false
+            page = null
+            stack = stack + Detail.Artist(name)
         }
 
         Box(Modifier.fillMaxSize()) {
@@ -67,6 +79,7 @@ fun WalkSoundApp(
                                     onClick = {
                                         tab = t
                                         page = null
+                                        stack = emptyList()
                                     },
                                     icon = { Icon(t.icon, contentDescription = stringResource(t.label)) },
                                     label = { Text(stringResource(t.label)) }
@@ -87,11 +100,27 @@ fun WalkSoundApp(
                             onNavigate = { page = it },
                             onPickPhoto = onPickPhoto
                         )
+                    } else if (stack.isNotEmpty()) {
+                        when (val detail = stack.last()) {
+                            is Detail.PlaylistPage -> PlaylistPage(vm, detail.id) { stack = stack.dropLast(1) }
+                            Detail.Downloaded -> DownloadedPage(vm) { stack = stack.dropLast(1) }
+                            is Detail.Artist -> ArtistPage(
+                                vm = vm,
+                                name = detail.name,
+                                onBack = { stack = stack.dropLast(1) },
+                                onOpenAlbum = { stack = stack + Detail.Album(it) }
+                            )
+                            is Detail.Album -> AlbumPage(vm, detail.item) { stack = stack.dropLast(1) }
+                        }
                     } else {
                         when (tab) {
                             Tab.Inicio -> HomeScreen(vm, settings) { page = SettingsPage.Main }
-                            Tab.Buscar -> SearchScreen(vm)
-                            Tab.Biblioteca -> LibraryScreen(vm)
+                            Tab.Buscar -> SearchScreen(vm, onOpenArtist = openArtist)
+                            Tab.Biblioteca -> LibraryScreen(
+                                vm = vm,
+                                onOpenPlaylist = { stack = stack + Detail.PlaylistPage(it) },
+                                onOpenDownloaded = { stack = stack + Detail.Downloaded }
+                            )
                             else -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                                 Text(
                                     stringResource(tab.label) + "\n" +
@@ -105,7 +134,7 @@ fun WalkSoundApp(
             }
 
             if (expanded && vm.hasMedia) {
-                FullPlayer(vm) { expanded = false }
+                FullPlayer(vm, onClose = { expanded = false }, onOpenArtist = openArtist)
             }
         }
     }

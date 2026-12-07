@@ -1,0 +1,497 @@
+package com.ordeliduarte.walksound.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Shuffle
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import coil.compose.AsyncImage
+import com.ordeliduarte.walksound.R
+import com.ordeliduarte.walksound.data.AlbumItem
+import com.ordeliduarte.walksound.data.ArtistData
+import com.ordeliduarte.walksound.data.ArtistRepo
+import com.ordeliduarte.walksound.data.ImageUrls
+import com.ordeliduarte.walksound.data.Track
+import com.ordeliduarte.walksound.data.YouTubeSource
+import com.ordeliduarte.walksound.player.PlayerViewModel
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+// ---------- Peças comuns ----------
+
+@Composable
+private fun DetailTopBar(onBack: () -> Unit, trailing: @Composable RowScope.() -> Unit = {}) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        IconButton(onClick = onBack) {
+            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
+        }
+        Spacer(Modifier.weight(1f))
+        trailing()
+    }
+}
+
+/** Tocar, aleatório e baixar tudo. */
+@Composable
+private fun HeaderActions(
+    vm: PlayerViewModel,
+    tracks: List<Track>,
+    extra: @Composable RowScope.() -> Unit = {}
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        FilledIconButton(
+            onClick = { vm.playTracks(tracks, 0) },
+            enabled = tracks.isNotEmpty(),
+            modifier = Modifier.size(56.dp)
+        ) {
+            Icon(Icons.Default.PlayArrow, contentDescription = stringResource(R.string.playlist_play), modifier = Modifier.size(32.dp))
+        }
+        FilledTonalIconButton(onClick = { vm.playTracks(tracks.shuffled(), 0) }, enabled = tracks.isNotEmpty()) {
+            Icon(Icons.Default.Shuffle, contentDescription = stringResource(R.string.player_shuffle))
+        }
+        FilledTonalIconButton(onClick = { vm.downloadAll(tracks) }, enabled = tracks.isNotEmpty()) {
+            Icon(Icons.Default.Download, contentDescription = stringResource(R.string.playlist_download_all))
+        }
+        extra()
+    }
+}
+
+@Composable
+private fun DetailSection(text: String) {
+    Text(
+        text,
+        style = MaterialTheme.typography.titleLarge,
+        fontWeight = FontWeight.Bold,
+        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 8.dp)
+    )
+}
+
+@Composable
+private fun Centered(content: @Composable () -> Unit) {
+    Box(Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) { content() }
+}
+
+// ---------- Playlist ----------
+
+@Composable
+fun PlaylistPage(vm: PlayerViewModel, id: String, onBack: () -> Unit) {
+    val playlist = vm.playlists.firstOrNull { it.id == id }
+    if (playlist == null) {
+        LaunchedEffect(Unit) { onBack() }
+        return
+    }
+    var menu by remember { mutableStateOf(false) }
+    var renaming by remember { mutableStateOf(false) }
+    var confirmDelete by remember { mutableStateOf(false) }
+    var addTarget by remember { mutableStateOf<Track?>(null) }
+    val tracks = playlist.tracks
+    val removeLabel = stringResource(R.string.playlist_remove)
+
+    Column(Modifier.fillMaxSize().statusBarsPadding()) {
+        DetailTopBar(onBack) {
+            Box {
+                IconButton(onClick = { menu = true }) {
+                    Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.menu_more))
+                }
+                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.playlist_rename)) },
+                        onClick = {
+                            menu = false
+                            renaming = true
+                        }
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.playlist_delete)) },
+                        onClick = {
+                            menu = false
+                            confirmDelete = true
+                        }
+                    )
+                }
+            }
+        }
+
+        LazyColumn(Modifier.fillMaxSize()) {
+            item {
+                Column(Modifier.padding(horizontal = 16.dp)) {
+                    Text(playlist.name, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                    Text(
+                        songsCountText(tracks.size),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f)
+                    )
+                }
+            }
+            item { HeaderActions(vm, tracks) }
+            if (tracks.isEmpty()) {
+                item {
+                    Text(
+                        stringResource(R.string.playlist_empty),
+                        color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f),
+                        modifier = Modifier.padding(16.dp)
+                    )
+                }
+            }
+            itemsIndexed(tracks, key = { _, t -> t.url }) { index, track ->
+                TrackRow(
+                    track = track,
+                    downloaded = track.url in vm.downloadedUrls,
+                    downloading = track.url in vm.downloading,
+                    showDuration = true,
+                    actions = trackActions(
+                        vm, track, onAddToPlaylist = { addTarget = it },
+                        extra = listOf(RowAction(removeLabel) { vm.removeFromPlaylist(id, track.url) })
+                    ),
+                    onClick = { vm.playTracks(tracks, index) }
+                )
+            }
+        }
+    }
+
+    AddToPlaylistDialog(vm, addTarget) { addTarget = null }
+
+    if (renaming) {
+        NameDialog(
+            title = stringResource(R.string.playlist_rename),
+            confirmLabel = stringResource(R.string.save),
+            initial = playlist.name,
+            onConfirm = {
+                vm.renamePlaylist(id, it)
+                renaming = false
+            },
+            onDismiss = { renaming = false }
+        )
+    }
+    if (confirmDelete) {
+        AlertDialog(
+            onDismissRequest = { confirmDelete = false },
+            title = { Text(stringResource(R.string.playlist_delete_title)) },
+            text = { Text(stringResource(R.string.playlist_delete_text)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmDelete = false
+                    vm.deletePlaylist(id)
+                    onBack()
+                }) { Text(stringResource(R.string.playlist_delete)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmDelete = false }) { Text(stringResource(R.string.cancel)) }
+            }
+        )
+    }
+}
+
+// ---------- Músicas baixadas ----------
+
+@Composable
+fun DownloadedPage(vm: PlayerViewModel, onBack: () -> Unit) {
+    val tracks = remember(vm.downloads) {
+        vm.downloads.filter { it.isDone }.sortedByDescending { it.addedAt }.map { it.toTrack() }
+    }
+    var addTarget by remember { mutableStateOf<Track?>(null) }
+
+    Column(Modifier.fillMaxSize().statusBarsPadding()) {
+        DetailTopBar(onBack)
+        LazyColumn(Modifier.fillMaxSize()) {
+            item {
+                Column(Modifier.padding(horizontal = 16.dp)) {
+                    Text(
+                        stringResource(R.string.dl_downloaded),
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        songsCountText(tracks.size),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f)
+                    )
+                }
+            }
+            item { HeaderActions(vm, tracks) }
+            if (tracks.isEmpty()) {
+                item {
+                    Text(
+                        stringResource(R.string.lib_empty),
+                        color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f),
+                        modifier = Modifier.padding(16.dp)
+                    )
+                }
+            }
+            itemsIndexed(tracks, key = { _, t -> t.url }) { index, track ->
+                TrackRow(
+                    track = track,
+                    downloaded = true,
+                    downloading = false,
+                    showDuration = false,
+                    actions = trackActions(vm, track, onAddToPlaylist = { addTarget = it }),
+                    onClick = { vm.playTracks(tracks, index) }
+                )
+            }
+        }
+    }
+    AddToPlaylistDialog(vm, addTarget) { addTarget = null }
+}
+
+// ---------- Artista ----------
+
+@Composable
+fun ArtistPage(
+    vm: PlayerViewModel,
+    name: String,
+    onBack: () -> Unit,
+    onOpenAlbum: (AlbumItem) -> Unit
+) {
+    val state by produceState<Result<ArtistData>?>(null, name) {
+        value = withContext(Dispatchers.IO) { runCatching { ArtistRepo.load(name) } }
+    }
+    var showAll by remember { mutableStateOf(false) }
+    var addTarget by remember { mutableStateOf<Track?>(null) }
+
+    Column(Modifier.fillMaxSize().statusBarsPadding()) {
+        DetailTopBar(onBack)
+        val result = state
+        when {
+            result == null -> Centered { CircularProgressIndicator() }
+            result.isFailure -> Centered {
+                Text(
+                    stringResource(R.string.search_failed),
+                    textAlign = TextAlign.Center,
+                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f)
+                )
+            }
+            else -> {
+                val data = result.getOrThrow()
+                val visible = if (showAll) data.songs.take(60) else data.songs.take(8)
+                LazyColumn(Modifier.fillMaxSize()) {
+                    item {
+                        Column(Modifier.fillMaxWidth().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Box(
+                                modifier = Modifier
+                                    .size(150.dp)
+                                    .clip(CircleShape)
+                                    .background(MaterialTheme.colorScheme.surfaceVariant),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                if (data.photo != null) {
+                                    AsyncImage(
+                                        model = data.photo,
+                                        contentDescription = null,
+                                        contentScale = ContentScale.Crop,
+                                        modifier = Modifier.fillMaxSize()
+                                    )
+                                } else {
+                                    Icon(Icons.Default.Person, contentDescription = null, modifier = Modifier.size(64.dp))
+                                }
+                            }
+                            Spacer(Modifier.height(12.dp))
+                            Text(
+                                data.name.removeSuffix(" - Topic"),
+                                style = MaterialTheme.typography.headlineSmall,
+                                fontWeight = FontWeight.Bold,
+                                textAlign = TextAlign.Center
+                            )
+                        }
+                    }
+                    item { HeaderActions(vm, data.songs) }
+
+                    if (data.songs.isNotEmpty()) {
+                        item { DetailSection(stringResource(R.string.artist_songs)) }
+                        itemsIndexed(visible) { index, track ->
+                            TrackRow(
+                                track = track,
+                                downloaded = track.url in vm.downloadedUrls,
+                                downloading = track.url in vm.downloading,
+                                showDuration = true,
+                                actions = trackActions(vm, track, onAddToPlaylist = { addTarget = it }),
+                                onClick = { vm.playTracks(data.songs, index) }
+                            )
+                        }
+                        if (!showAll && data.songs.size > 8) {
+                            item {
+                                TextButton(
+                                    onClick = { showAll = true },
+                                    modifier = Modifier.padding(horizontal = 8.dp)
+                                ) { Text(stringResource(R.string.artist_more)) }
+                            }
+                        }
+                    }
+
+                    if (data.albums.isNotEmpty()) {
+                        item { DetailSection(stringResource(R.string.artist_albums)) }
+                        item {
+                            LazyRow(
+                                contentPadding = PaddingValues(horizontal = 16.dp),
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                itemsIndexed(data.albums) { _, album ->
+                                    Column(
+                                        Modifier
+                                            .width(140.dp)
+                                            .clickable { onOpenAlbum(album) }
+                                    ) {
+                                        AsyncImage(
+                                            model = album.thumbnail,
+                                            contentDescription = null,
+                                            contentScale = ContentScale.Crop,
+                                            modifier = Modifier
+                                                .size(140.dp)
+                                                .clip(RoundedCornerShape(8.dp))
+                                                .background(MaterialTheme.colorScheme.surfaceVariant)
+                                        )
+                                        Spacer(Modifier.height(6.dp))
+                                        Text(
+                                            album.name,
+                                            maxLines = 2,
+                                            overflow = TextOverflow.Ellipsis,
+                                            fontWeight = FontWeight.Medium
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                        item { Spacer(Modifier.height(16.dp)) }
+                    }
+                }
+            }
+        }
+    }
+    AddToPlaylistDialog(vm, addTarget) { addTarget = null }
+}
+
+// ---------- Álbum ----------
+
+@Composable
+fun AlbumPage(vm: PlayerViewModel, album: AlbumItem, onBack: () -> Unit) {
+    val state by produceState<Result<List<Track>>?>(null, album.url) {
+        value = withContext(Dispatchers.IO) {
+            runCatching {
+                YouTubeSource.playlistTracks(album.url).second
+                    .map { it.copy(thumbnail = it.thumbnail ?: album.thumbnail) }
+            }
+        }
+    }
+    var addTarget by remember { mutableStateOf<Track?>(null) }
+
+    Column(Modifier.fillMaxSize().statusBarsPadding()) {
+        DetailTopBar(onBack)
+        val result = state
+        when {
+            result == null -> Centered { CircularProgressIndicator() }
+            result.isFailure -> Centered {
+                Text(
+                    stringResource(R.string.search_failed),
+                    textAlign = TextAlign.Center,
+                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f)
+                )
+            }
+            else -> {
+                val tracks = result.getOrThrow()
+                LazyColumn(Modifier.fillMaxSize()) {
+                    item {
+                        Column(Modifier.fillMaxWidth().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                            AsyncImage(
+                                model = ImageUrls.large(album.thumbnail),
+                                contentDescription = null,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier
+                                    .size(200.dp)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(MaterialTheme.colorScheme.surfaceVariant)
+                            )
+                            Spacer(Modifier.height(12.dp))
+                            Text(
+                                album.name,
+                                style = MaterialTheme.typography.headlineSmall,
+                                fontWeight = FontWeight.Bold,
+                                textAlign = TextAlign.Center
+                            )
+                            Text(
+                                album.artist.removeSuffix(" - Topic"),
+                                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f)
+                            )
+                        }
+                    }
+                    item {
+                        HeaderActions(vm, tracks) {
+                            FilledTonalIconButton(
+                                onClick = { vm.savePlaylist(album.name, tracks) },
+                                enabled = tracks.isNotEmpty()
+                            ) {
+                                Icon(Icons.Default.Add, contentDescription = stringResource(R.string.playlist_save))
+                            }
+                        }
+                    }
+                    itemsIndexed(tracks, key = { _, t -> t.url }) { index, track ->
+                        TrackRow(
+                            track = track,
+                            downloaded = track.url in vm.downloadedUrls,
+                            downloading = track.url in vm.downloading,
+                            showDuration = true,
+                            actions = trackActions(vm, track, onAddToPlaylist = { addTarget = it }),
+                            onClick = { vm.playTracks(tracks, index) }
+                        )
+                    }
+                }
+            }
+        }
+    }
+    AddToPlaylistDialog(vm, addTarget) { addTarget = null }
+}

@@ -7,7 +7,7 @@
     <string name="soon_library">Tu música descargada</string>
     <string name="soon_chats">Chat y listas compartidas</string>
     <string name="coming_soon_fmt">Próximamente: %1$s</string>
-    <string name="search_hint">Buscar canciones</string>
+    <string name="search_hint">Buscar canciones o pegar un enlace</string>
     <string name="search_history_title">Búsquedas recientes</string>
     <string name="search_history_clear">Borrar</string>
     <string name="search_history_empty">Tus búsquedas aparecerán aquí</string>
@@ -135,4 +135,35 @@
     <string name="player_downloaded">Descargada</string>
     <string name="lyrics_loading">Cargando letra…</string>
     <string name="lyrics_none">No se encontró la letra de esta canción.</string>
+    <string name="lib_new_playlist">Nueva lista</string>
+    <string name="playlist_name_hint">Nombre de la lista</string>
+    <string name="playlist_create">Crear</string>
+    <string name="playlist_rename">Cambiar nombre</string>
+    <string name="playlist_delete">Eliminar lista</string>
+    <string name="playlist_delete_title">¿Eliminar esta lista?</string>
+    <string name="playlist_delete_text">Solo se elimina la lista. Las canciones descargadas permanecen en tu dispositivo.</string>
+    <string name="playlist_add">Añadir a una lista</string>
+    <string name="playlist_remove">Quitar de la lista</string>
+    <string name="playlist_empty">Esta lista está vacía. Añade canciones desde Buscar.</string>
+    <string name="playlist_play">Reproducir</string>
+    <string name="playlist_download_all">Descargar todo</string>
+    <string name="playlist_save">Guardar como lista</string>
+    <string name="add_to_playlist_title">Añadir a una lista</string>
+    <string name="lib_no_playlists">Crea tu primera lista con el botón +.</string>
+    <string name="artists_title">Artistas</string>
+    <string name="artist_songs">Canciones</string>
+    <string name="artist_albums">Álbumes</string>
+    <string name="artist_more">Ver más</string>
+    <string name="import_running">Importando… %1$d de %2$d</string>
+    <string name="import_done">Lista «%1$s» creada. Canciones importadas: %2$d · no encontradas: %3$d</string>
+    <string name="import_failed">No se pudo importar este enlace. Revísalo e inténtalo de nuevo.</string>
+    <string name="import_spotify_failed">No se pudo leer este enlace de Spotify. Prueba con un enlace de YouTube o inténtalo más tarde.</string>
+    <string name="import_press_search">Pulsa buscar para importar este enlace.</string>
+    <string name="imported_songs">Canciones importadas</string>
+    <string name="search_clear_field">Borrar búsqueda</string>
+    <plurals name="songs_count">
+        <item quantity="one">%d canción</item>
+        <item quantity="many">%d de canciones</item>
+        <item quantity="other">%d canciones</item>
+    </plurals>
 </resources>

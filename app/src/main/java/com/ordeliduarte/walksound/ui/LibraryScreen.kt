@@ -1,61 +1,158 @@
 package com.ordeliduarte.walksound.ui
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.MusicNote
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import coil.compose.AsyncImage
 import com.ordeliduarte.walksound.R
 import com.ordeliduarte.walksound.player.PlayerViewModel
 
-/** Músicas baixadas: tocam sem internet. */
+/** Biblioteca: "Músicas baixadas" e as suas playlists. O botão + cria uma playlist nova. */
 @Composable
-fun LibraryScreen(vm: PlayerViewModel) {
-    val tracks = remember(vm.downloads) {
-        vm.downloads.filter { it.isDone }.sortedByDescending { it.addedAt }.map { it.toTrack() }
-    }
+fun LibraryScreen(
+    vm: PlayerViewModel,
+    onOpenPlaylist: (String) -> Unit,
+    onOpenDownloaded: () -> Unit
+) {
+    var creating by remember { mutableStateOf(false) }
+    val downloadedCount = remember(vm.downloads) { vm.downloads.count { it.isDone } }
 
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
-        Text(
-            stringResource(R.string.tab_library),
-            style = MaterialTheme.typography.headlineMedium,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(16.dp)
-        )
-        if (tracks.isEmpty()) {
-            Box(Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
-                Text(
-                    stringResource(R.string.lib_empty),
-                    textAlign = TextAlign.Center,
-                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f)
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                stringResource(R.string.tab_library),
+                style = MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.weight(1f)
+            )
+            IconButton(onClick = { creating = true }) {
+                Icon(Icons.Default.Add, contentDescription = stringResource(R.string.lib_new_playlist))
+            }
+        }
+
+        LazyColumn(Modifier.fillMaxSize()) {
+            item {
+                LibraryRow(
+                    cover = null,
+                    fallback = Icons.Default.Download,
+                    title = stringResource(R.string.dl_downloaded),
+                    subtitle = songsCountText(downloadedCount),
+                    onClick = onOpenDownloaded
                 )
             }
-        } else {
-            LazyColumn(Modifier.fillMaxSize()) {
-                itemsIndexed(tracks) { index, track ->
-                    TrackRow(
-                        track = track,
-                        downloaded = true,
-                        downloading = false,
-                        showDuration = false,
-                        onClick = { vm.playTracks(tracks, index) },
-                        onDownload = { },
-                        onRemove = { vm.removeDownload(track.url) }
+            items(vm.playlists, key = { it.id }) { playlist ->
+                LibraryRow(
+                    cover = playlist.tracks.firstOrNull()?.thumbnail,
+                    fallback = Icons.Default.MusicNote,
+                    title = playlist.name,
+                    subtitle = songsCountText(playlist.tracks.size),
+                    onClick = { onOpenPlaylist(playlist.id) }
+                )
+            }
+            if (vm.playlists.isEmpty()) {
+                item {
+                    Text(
+                        stringResource(R.string.lib_no_playlists),
+                        color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f),
+                        modifier = Modifier.padding(16.dp)
                     )
                 }
             }
+        }
+    }
+
+    if (creating) {
+        NameDialog(
+            title = stringResource(R.string.lib_new_playlist),
+            confirmLabel = stringResource(R.string.playlist_create),
+            initial = "",
+            onConfirm = { name ->
+                vm.createPlaylist(name)
+                creating = false
+            },
+            onDismiss = { creating = false }
+        )
+    }
+}
+
+@Composable
+private fun LibraryRow(
+    cover: String?,
+    fallback: ImageVector,
+    title: String,
+    subtitle: String,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier
+                .size(56.dp)
+                .clip(RoundedCornerShape(8.dp))
+                .background(MaterialTheme.colorScheme.surfaceVariant),
+            contentAlignment = Alignment.Center
+        ) {
+            if (cover != null) {
+                AsyncImage(
+                    model = cover,
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize()
+                )
+            } else {
+                Icon(fallback, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+            }
+        }
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.SemiBold)
+            Text(
+                subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f)
+            )
         }
     }
 }

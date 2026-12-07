@@ -1,84 +1,66 @@
 package com.ordeliduarte.walksound.ui
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.ordeliduarte.walksound.R
-import com.ordeliduarte.walksound.data.LyricLine
 import com.ordeliduarte.walksound.player.PlayerViewModel
 
-/** Letra da música. Quando é sincronizada, a linha atual fica destacada, como no Spotify. */
+/**
+ * Letra da música, num cartão embaixo do player (como no Spotify): você rola a tela para lê-la.
+ * Quando é sincronizada, a linha atual fica destacada e tocar numa linha pula para ela.
+ */
 @Composable
-fun LyricsPanel(vm: PlayerViewModel, modifier: Modifier = Modifier) {
+fun LyricsCard(vm: PlayerViewModel, modifier: Modifier = Modifier) {
     val lyrics = vm.lyrics
-    val dim = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f)
+    val dim = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f)
 
-    Box(modifier, contentAlignment = Alignment.Center) {
-        when {
-            vm.lyricsLoading -> Text(stringResource(R.string.lyrics_loading), color = dim)
-            lyrics == null -> Text(
-                stringResource(R.string.lyrics_none),
-                color = dim,
-                textAlign = TextAlign.Center
-            )
-            lyrics.synced.isNotEmpty() -> SyncedLyrics(vm, lyrics.synced)
-            else -> Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-                Text(
-                    lyrics.plain.orEmpty(),
-                    style = MaterialTheme.typography.bodyLarge,
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp)
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun SyncedLyrics(vm: PlayerViewModel, lines: List<LyricLine>) {
-    val state = rememberLazyListState()
-    val position = vm.positionMs
-    val current = remember(lines, position) { lines.indexOfLast { it.timeMs <= position } }
-    val dim = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.45f)
-
-    LaunchedEffect(current) {
-        if (current >= 0) state.animateScrollToItem((current - 2).coerceAtLeast(0))
-    }
-
-    LazyColumn(
-        state = state,
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(vertical = 24.dp)
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.surfaceContainer
     ) {
-        itemsIndexed(lines) { index, line ->
+        Column(Modifier.fillMaxWidth().padding(20.dp)) {
             Text(
-                text = line.text.ifBlank { "♪" },
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-                color = if (index == current) MaterialTheme.colorScheme.primary else dim,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { vm.seekTo(line.timeMs) }
-                    .padding(vertical = 6.dp)
+                stringResource(R.string.player_lyrics),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold
             )
+            Spacer(Modifier.height(12.dp))
+
+            when {
+                vm.lyricsLoading -> Text(stringResource(R.string.lyrics_loading), color = dim)
+                lyrics == null -> Text(stringResource(R.string.lyrics_none), color = dim)
+                lyrics.synced.isNotEmpty() -> {
+                    val position = vm.positionMs
+                    val current = lyrics.synced.indexOfLast { it.timeMs <= position }
+                    lyrics.synced.forEachIndexed { index, line ->
+                        Text(
+                            text = line.text.ifBlank { "♪" },
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = if (index == current) MaterialTheme.colorScheme.primary else dim,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { vm.seekTo(line.timeMs) }
+                                .padding(vertical = 6.dp)
+                        )
+                    }
+                }
+                else -> Text(lyrics.plain.orEmpty(), style = MaterialTheme.typography.bodyLarge)
+            }
         }
     }
 }

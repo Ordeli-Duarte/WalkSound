@@ -7,7 +7,7 @@
     <string name="soon_library">Suas músicas baixadas</string>
     <string name="soon_chats">Chat e playlists em conjunto</string>
     <string name="coming_soon_fmt">Em breve: %1$s</string>
-    <string name="search_hint">Buscar músicas</string>
+    <string name="search_hint">Buscar músicas ou colar um link</string>
     <string name="search_history_title">Pesquisas recentes</string>
     <string name="search_history_clear">Limpar</string>
     <string name="search_history_empty">Suas pesquisas aparecem aqui</string>
@@ -135,4 +135,34 @@
     <string name="player_downloaded">Baixada</string>
     <string name="lyrics_loading">Carregando letra…</string>
     <string name="lyrics_none">Nenhuma letra encontrada para esta música.</string>
+    <string name="lib_new_playlist">Nova playlist</string>
+    <string name="playlist_name_hint">Nome da playlist</string>
+    <string name="playlist_create">Criar</string>
+    <string name="playlist_rename">Renomear</string>
+    <string name="playlist_delete">Excluir playlist</string>
+    <string name="playlist_delete_title">Excluir esta playlist?</string>
+    <string name="playlist_delete_text">Só a playlist é removida. As músicas baixadas continuam no aparelho.</string>
+    <string name="playlist_add">Adicionar à playlist</string>
+    <string name="playlist_remove">Remover da playlist</string>
+    <string name="playlist_empty">Esta playlist está vazia. Adicione músicas pela aba Buscar.</string>
+    <string name="playlist_play">Tocar</string>
+    <string name="playlist_download_all">Baixar tudo</string>
+    <string name="playlist_save">Salvar como playlist</string>
+    <string name="add_to_playlist_title">Adicionar à playlist</string>
+    <string name="lib_no_playlists">Crie sua primeira playlist com o botão +.</string>
+    <string name="artists_title">Artistas</string>
+    <string name="artist_songs">Músicas</string>
+    <string name="artist_albums">Álbuns</string>
+    <string name="artist_more">Ver mais</string>
+    <string name="import_running">Importando… %1$d de %2$d</string>
+    <string name="import_done">Playlist “%1$s” criada. Músicas importadas: %2$d · não encontradas: %3$d</string>
+    <string name="import_failed">Não foi possível importar este link. Confira o link e tente de novo.</string>
+    <string name="import_spotify_failed">Não foi possível ler este link do Spotify. Tente um link do YouTube ou tente de novo mais tarde.</string>
+    <string name="import_press_search">Toque em buscar para importar este link.</string>
+    <string name="imported_songs">Músicas importadas</string>
+    <string name="search_clear_field">Limpar pesquisa</string>
+    <plurals name="songs_count">
+        <item quantity="one">%d música</item>
+        <item quantity="other">%d músicas</item>
+    </plurals>
 </resources>

@@ -7,7 +7,7 @@
     <string name="soon_library">Ваша скачанная музыка</string>
     <string name="soon_chats">Чат и общие плейлисты</string>
     <string name="coming_soon_fmt">Скоро: %1$s</string>
-    <string name="search_hint">Поиск песен</string>
+    <string name="search_hint">Поиск песен или вставьте ссылку</string>
     <string name="search_history_title">Недавние запросы</string>
     <string name="search_history_clear">Очистить</string>
     <string name="search_history_empty">Здесь появятся ваши запросы</string>
@@ -135,4 +135,36 @@
     <string name="player_downloaded">Скачано</string>
     <string name="lyrics_loading">Загрузка текста…</string>
     <string name="lyrics_none">Текст этой песни не найден.</string>
+    <string name="lib_new_playlist">Новый плейлист</string>
+    <string name="playlist_name_hint">Название плейлиста</string>
+    <string name="playlist_create">Создать</string>
+    <string name="playlist_rename">Переименовать</string>
+    <string name="playlist_delete">Удалить плейлист</string>
+    <string name="playlist_delete_title">Удалить этот плейлист?</string>
+    <string name="playlist_delete_text">Удаляется только плейлист. Скачанные песни остаются на устройстве.</string>
+    <string name="playlist_add">Добавить в плейлист</string>
+    <string name="playlist_remove">Удалить из плейлиста</string>
+    <string name="playlist_empty">Этот плейлист пуст. Добавьте песни через поиск.</string>
+    <string name="playlist_play">Воспроизвести</string>
+    <string name="playlist_download_all">Скачать всё</string>
+    <string name="playlist_save">Сохранить как плейлист</string>
+    <string name="add_to_playlist_title">Добавить в плейлист</string>
+    <string name="lib_no_playlists">Создайте первый плейлист кнопкой +.</string>
+    <string name="artists_title">Исполнители</string>
+    <string name="artist_songs">Песни</string>
+    <string name="artist_albums">Альбомы</string>
+    <string name="artist_more">Показать ещё</string>
+    <string name="import_running">Импорт… %1$d из %2$d</string>
+    <string name="import_done">Плейлист «%1$s» создан. Импортировано песен: %2$d · не найдено: %3$d</string>
+    <string name="import_failed">Не удалось импортировать эту ссылку. Проверьте её и повторите попытку.</string>
+    <string name="import_spotify_failed">Не удалось прочитать эту ссылку Spotify. Попробуйте ссылку YouTube или повторите позже.</string>
+    <string name="import_press_search">Нажмите «Поиск», чтобы импортировать эту ссылку.</string>
+    <string name="imported_songs">Импортированные песни</string>
+    <string name="search_clear_field">Очистить поиск</string>
+    <plurals name="songs_count">
+        <item quantity="one">%d песня</item>
+        <item quantity="few">%d песни</item>
+        <item quantity="many">%d песен</item>
+        <item quantity="other">%d песни</item>
+    </plurals>
 </resources>

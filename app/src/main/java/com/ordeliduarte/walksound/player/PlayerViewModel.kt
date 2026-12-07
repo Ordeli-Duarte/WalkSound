@@ -3,6 +3,7 @@ package com.ordeliduarte.walksound.player
 import android.app.Application
 import android.content.ComponentName
 import android.net.Uri
+import androidx.annotation.StringRes
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -20,6 +21,7 @@ import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.ordeliduarte.walksound.R
+import com.ordeliduarte.walksound.data.ArtistItem
 import com.ordeliduarte.walksound.data.DownloadCenter
 import com.ordeliduarte.walksound.data.DownloadItem
 import com.ordeliduarte.walksound.data.LocalStore
@@ -27,11 +29,15 @@ import com.ordeliduarte.walksound.data.Lyrics
 import com.ordeliduarte.walksound.data.LyricsResult
 import com.ordeliduarte.walksound.data.Mix
 import com.ordeliduarte.walksound.data.PlayStat
+import com.ordeliduarte.walksound.data.Playlist
+import com.ordeliduarte.walksound.data.SpotifyImport
 import com.ordeliduarte.walksound.data.Track
 import com.ordeliduarte.walksound.data.YouTubeSource
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -50,6 +56,14 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
     var searchError by mutableStateOf<Int?>(null)
         private set
     var searchHistory by mutableStateOf(store.searches)
+        private set
+    var artists by mutableStateOf<List<ArtistItem>>(emptyList())
+        private set
+    var importState by mutableStateOf<ImportState>(ImportState.Idle)
+        private set
+
+    // ---- Playlists ----
+    var playlists by mutableStateOf(store.playlists())
         private set
 
     // ---- Histórico de músicas e recomendações ----
@@ -202,15 +216,32 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
     fun search() {
         val q = query.trim()
         if (q.isEmpty()) return
+        if (isImportLink(q)) {
+            importLink(q)
+            return
+        }
+        importState = ImportState.Idle
         store.addSearch(q)
         searchHistory = store.searches
         searching = true
         searchError = null
         viewModelScope.launch {
             try {
-                val found = withContext(Dispatchers.IO) { YouTubeSource.search(q) }
-                results = found
-                if (found.isEmpty()) searchError = R.string.search_not_found
+                // Músicas e artistas parecidos, ao mesmo tempo
+                val (songs, similar) = coroutineScope {
+                    val s = async(Dispatchers.IO) { YouTubeSource.search(q) }
+                    val a = async(Dispatchers.IO) {
+                        try {
+                            YouTubeSource.searchArtists(q, 5)
+                        } catch (e: Exception) {
+                            emptyList()
+                        }
+                    }
+                    s.await() to a.await()
+                }
+                results = songs
+                artists = similar
+                if (songs.isEmpty()) searchError = R.string.search_not_found
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
                 searchError = R.string.search_failed
@@ -218,6 +249,15 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
                 searching = false
             }
         }
+    }
+
+    /** Apaga o texto da busca e tudo que dependia dele. */
+    fun clearQuery() {
+        query = ""
+        results = emptyList()
+        artists = emptyList()
+        searchError = null
+        importState = ImportState.Idle
     }
 
     fun searchFor(text: String) {
@@ -248,6 +288,116 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
     fun toggleDownloadCurrent() {
         if (currentId.isEmpty()) return
         if (currentId in downloadedUrls) removeDownload(currentId) else download(currentTrack())
+    }
+
+    // ---------------- Playlists ----------------
+
+    private fun refreshPlaylists() {
+        playlists = store.playlists()
+    }
+
+    fun createPlaylist(name: String, firstTrack: Track? = null): String {
+        val p = store.createPlaylist(name, listOfNotNull(firstTrack))
+        refreshPlaylists()
+        return p.id
+    }
+
+    fun renamePlaylist(id: String, name: String) {
+        store.renamePlaylist(id, name)
+        refreshPlaylists()
+    }
+
+    fun deletePlaylist(id: String) {
+        store.deletePlaylist(id)
+        refreshPlaylists()
+    }
+
+    fun addToPlaylist(id: String, track: Track) {
+        store.addToPlaylist(id, listOf(track))
+        refreshPlaylists()
+    }
+
+    fun removeFromPlaylist(id: String, url: String) {
+        store.removeFromPlaylist(id, url)
+        refreshPlaylists()
+    }
+
+    /** Salva uma lista de músicas (por exemplo, um álbum) como playlist. */
+    fun savePlaylist(name: String, tracks: List<Track>) {
+        store.createPlaylist(name, tracks)
+        refreshPlaylists()
+    }
+
+    fun downloadAll(tracks: List<Track>) {
+        tracks.forEach { download(it) }
+    }
+
+    // ---------------- Importação por link ----------------
+
+    fun isImportLink(text: String): Boolean {
+        val t = text.trim()
+        if (!t.startsWith("http", ignoreCase = true)) return false
+        return t.contains("youtube.com", true) || t.contains("youtu.be", true) || SpotifyImport.isSpotifyLink(t)
+    }
+
+    private var importJob: Job? = null
+
+    /** Importa música, álbum ou playlist do YouTube / YouTube Music / Spotify para uma playlist nova. */
+    fun importLink(link: String) {
+        importJob?.cancel()
+        importState = ImportState.Running(0, 0)
+        importJob = viewModelScope.launch {
+            try {
+                importState = doImport(link.trim())
+                refreshPlaylists()
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+                importState = ImportState.Failed(R.string.import_failed)
+            }
+        }
+    }
+
+    private suspend fun doImport(link: String): ImportState {
+        if (SpotifyImport.isSpotifyLink(link)) {
+            val list = try {
+                withContext(Dispatchers.IO) { SpotifyImport.fetch(link) }
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+                return ImportState.Failed(R.string.import_spotify_failed)
+            }
+            // Cada nome do Spotify é procurado no YouTube Music (pega o primeiro resultado)
+            val matched = ArrayList<Track>()
+            var missing = 0
+            list.items.forEachIndexed { index, item ->
+                importState = ImportState.Running(index, list.items.size)
+                val found = withContext(Dispatchers.IO) {
+                    try {
+                        YouTubeSource.search("${item.artist} ${item.title}".trim()).firstOrNull()
+                    } catch (e: Exception) {
+                        null
+                    }
+                }
+                if (found != null) matched.add(found) else missing++
+            }
+            if (matched.isEmpty()) return ImportState.Failed(R.string.import_failed)
+            val playlist = store.createPlaylist(list.name, matched)
+            return ImportState.Done(playlist.name, matched.size, missing)
+        }
+
+        // YouTube: playlist/álbum (tem "list=") ou música avulsa. Os "mixes" (RD...) são tratados como música.
+        val listId = Regex("[?&]list=([\\w-]+)").find(link)?.groupValues?.get(1)
+        if (listId != null && !listId.startsWith("RD")) {
+            val (name, tracks) = withContext(Dispatchers.IO) { YouTubeSource.playlistTracks(link) }
+            if (tracks.isEmpty()) return ImportState.Failed(R.string.import_failed)
+            val playlist = store.createPlaylist(name, tracks)
+            return ImportState.Done(playlist.name, tracks.size, 0)
+        }
+
+        val track = withContext(Dispatchers.IO) { YouTubeSource.trackFromLink(link) }
+        val name = getApplication<Application>().getString(R.string.imported_songs)
+        val existing = store.playlists().firstOrNull { it.name == name }
+        if (existing != null) store.addToPlaylist(existing.id, listOf(track)) else store.createPlaylist(name, listOf(track))
+        return ImportState.Done(name, 1, 0)
     }
 
     // ---------------- Letra ----------------
@@ -412,4 +562,12 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
     companion object {
         private const val THREE_DAYS_MS = 3L * 24 * 60 * 60 * 1000
     }
+}
+
+/** Situação da importação de um link. */
+sealed interface ImportState {
+    data object Idle : ImportState
+    data class Running(val done: Int, val total: Int) : ImportState
+    data class Done(val playlist: String, val added: Int, val missing: Int) : ImportState
+    data class Failed(@StringRes val message: Int) : ImportState
 }

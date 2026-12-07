@@ -7,7 +7,7 @@
     <string name="soon_library">Deine heruntergeladene Musik</string>
     <string name="soon_chats">Chat und gemeinsame Playlists</string>
     <string name="coming_soon_fmt">Demnächst: %1$s</string>
-    <string name="search_hint">Songs suchen</string>
+    <string name="search_hint">Songs suchen oder Link einfügen</string>
     <string name="search_history_title">Letzte Suchanfragen</string>
     <string name="search_history_clear">Löschen</string>
     <string name="search_history_empty">Deine Suchanfragen erscheinen hier</string>
@@ -135,4 +135,34 @@
     <string name="player_downloaded">Heruntergeladen</string>
     <string name="lyrics_loading">Songtext wird geladen…</string>
     <string name="lyrics_none">Für diesen Song wurde kein Songtext gefunden.</string>
+    <string name="lib_new_playlist">Neue Playlist</string>
+    <string name="playlist_name_hint">Name der Playlist</string>
+    <string name="playlist_create">Erstellen</string>
+    <string name="playlist_rename">Umbenennen</string>
+    <string name="playlist_delete">Playlist löschen</string>
+    <string name="playlist_delete_title">Diese Playlist löschen?</string>
+    <string name="playlist_delete_text">Nur die Playlist wird entfernt. Heruntergeladene Songs bleiben auf deinem Gerät.</string>
+    <string name="playlist_add">Zur Playlist hinzufügen</string>
+    <string name="playlist_remove">Aus Playlist entfernen</string>
+    <string name="playlist_empty">Diese Playlist ist leer. Füge Songs über die Suche hinzu.</string>
+    <string name="playlist_play">Wiedergabe</string>
+    <string name="playlist_download_all">Alle herunterladen</string>
+    <string name="playlist_save">Als Playlist speichern</string>
+    <string name="add_to_playlist_title">Zur Playlist hinzufügen</string>
+    <string name="lib_no_playlists">Erstelle deine erste Playlist mit der +-Taste.</string>
+    <string name="artists_title">Künstler</string>
+    <string name="artist_songs">Songs</string>
+    <string name="artist_albums">Alben</string>
+    <string name="artist_more">Mehr anzeigen</string>
+    <string name="import_running">Import läuft… %1$d von %2$d</string>
+    <string name="import_done">Playlist „%1$s“ erstellt. Importierte Songs: %2$d · nicht gefunden: %3$d</string>
+    <string name="import_failed">Dieser Link konnte nicht importiert werden. Prüfe den Link und versuche es erneut.</string>
+    <string name="import_spotify_failed">Dieser Spotify-Link konnte nicht gelesen werden. Versuche einen YouTube-Link oder probiere es später erneut.</string>
+    <string name="import_press_search">Tippe auf Suchen, um diesen Link zu importieren.</string>
+    <string name="imported_songs">Importierte Songs</string>
+    <string name="search_clear_field">Suche löschen</string>
+    <plurals name="songs_count">
+        <item quantity="one">%d Song</item>
+        <item quantity="other">%d Songs</item>
+    </plurals>
 </resources>
