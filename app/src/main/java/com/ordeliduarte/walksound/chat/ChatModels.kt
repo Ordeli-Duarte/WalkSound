@@ -1,0 +1,87 @@
+package com.ordeliduarte.walksound.chat
+
+import com.ordeliduarte.walksound.data.Track
+import org.json.JSONArray
+import org.json.JSONObject
+
+enum class ChatError { NotFound, Self, Unavailable, Generic }
+
+class ChatException(val error: ChatError) : Exception(error.name)
+
+data class NewAccount(val id: String, val accessKey: String)
+
+/** Uma conversa na lista. */
+data class ChatSummary(
+    val chatId: String,
+    val otherId: String,
+    val status: String,
+    val requester: String,
+    val createdAt: Long
+) {
+    val isPending: Boolean get() = status != "accepted"
+}
+
+/** Mensagem como está no servidor (ainda cifrada). */
+class RawMessage(val id: String, val from: String, val tsMs: Long, val box: Map<String, String>)
+
+/** O que uma mensagem pode conter (depois de aberta). */
+sealed interface Content {
+    data class Text(val text: String) : Content
+    data class Song(val track: Track) : Content
+    data class PlaylistShare(val name: String, val tracks: List<Track>) : Content
+    data class CollabCreate(val pid: String, val name: String) : Content
+    data class CollabAdd(val pid: String, val track: Track) : Content
+    data class Background(val style: String) : Content
+}
+
+/** Mensagem pronta para a tela. */
+data class UiMessage(val id: String, val fromMe: Boolean, val tsMs: Long, val content: Content?)
+
+object ChatCodec {
+
+    private const val MAX_PLAYLIST_TRACKS = 60
+
+    private fun trackJson(t: Track) = JSONObject()
+        .put("u", t.url).put("n", t.title).put("a", t.artist).put("d", t.durationSec).put("i", t.thumbnail ?: "")
+
+    private fun trackFrom(o: JSONObject) = Track(
+        url = o.getString("u"),
+        title = o.optString("n", ""),
+        artist = o.optString("a", ""),
+        durationSec = o.optLong("d", 0L),
+        thumbnail = o.optString("i", "").ifEmpty { null }
+    )
+
+    fun encode(content: Content): String {
+        val o = JSONObject()
+        when (content) {
+            is Content.Text -> o.put("t", "text").put("x", content.text)
+            is Content.Song -> o.put("t", "song").put("k", trackJson(content.track))
+            is Content.PlaylistShare -> o.put("t", "plist").put("n", content.name).put(
+                "k", JSONArray(content.tracks.take(MAX_PLAYLIST_TRACKS).map { trackJson(it) })
+            )
+            is Content.CollabCreate -> o.put("t", "ccreate").put("p", content.pid).put("n", content.name)
+            is Content.CollabAdd -> o.put("t", "cadd").put("p", content.pid).put("k", trackJson(content.track))
+            is Content.Background -> o.put("t", "bg").put("s", content.style)
+        }
+        return o.toString()
+    }
+
+    fun decode(json: String): Content? = try {
+        val o = JSONObject(json)
+        when (o.getString("t")) {
+            "text" -> Content.Text(o.getString("x"))
+            "song" -> Content.Song(trackFrom(o.getJSONObject("k")))
+            "plist" -> {
+                val arr = o.getJSONArray("k")
+                Content.PlaylistShare(o.optString("n", ""), (0 until arr.length()).map { trackFrom(arr.getJSONObject(it)) })
+            }
+            "ccreate" -> Content.CollabCreate(o.getString("p"), o.optString("n", ""))
+            "cadd" -> Content.CollabAdd(o.getString("p"), trackFrom(o.getJSONObject("k")))
+            "bg" -> Content.Background(o.getString("s"))
+            else -> null
+        }
+    } catch (e: Exception) {
+        null
+    }
+}

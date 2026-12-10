@@ -1,9 +1,11 @@
 package com.ordeliduarte.walksound.ui
 
+import android.view.WindowManager
 import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
@@ -17,26 +19,28 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
 import com.ordeliduarte.walksound.R
 import com.ordeliduarte.walksound.audio.AudioViewModel
+import com.ordeliduarte.walksound.chat.ChatViewModel
 import com.ordeliduarte.walksound.player.PlayerViewModel
 import com.ordeliduarte.walksound.settings.SettingsViewModel
+import com.ordeliduarte.walksound.update.UpdateViewModel
 
-private enum class Tab(@StringRes val label: Int, val icon: ImageVector, @StringRes val soon: Int?) {
-    Inicio(R.string.tab_home, Icons.Default.Home, null),
-    Buscar(R.string.tab_search, Icons.Default.Search, null),
-    Biblioteca(R.string.tab_library, Icons.AutoMirrored.Filled.List, null),
-    Conversas(R.string.tab_chats, Icons.Default.Email, R.string.soon_chats)
+private enum class Tab(@StringRes val label: Int, val icon: ImageVector) {
+    Inicio(R.string.tab_home, Icons.Default.Home),
+    Buscar(R.string.tab_search, Icons.Default.Search),
+    Biblioteca(R.string.tab_library, Icons.AutoMirrored.Filled.List),
+    Conversas(R.string.tab_chats, Icons.Default.Email)
 }
 
 @Composable
@@ -44,7 +48,11 @@ fun WalkSoundApp(
     vm: PlayerViewModel,
     settings: SettingsViewModel,
     audio: AudioViewModel,
-    onPickPhoto: () -> Unit
+    chat: ChatViewModel,
+    update: UpdateViewModel,
+    onPickPhoto: () -> Unit,
+    onUnlock: () -> Unit,
+    onExit: () -> Unit
 ) {
     WalkSoundTheme(mode = settings.themeMode, accent = settings.accent, background = settings.background) {
         var tab by rememberSaveable { mutableStateOf(Tab.Inicio) }
@@ -56,7 +64,7 @@ fun WalkSoundApp(
         BackHandler(enabled = page != null) {
             page = if (page == SettingsPage.Main) null else SettingsPage.Main
         }
-        // Voltar nas telas de artista, álbum e playlist
+        // Voltar nas telas de artista, álbum, playlist e conversa
         BackHandler(enabled = page == null && stack.isNotEmpty()) {
             stack = stack.dropLast(1)
         }
@@ -67,29 +75,47 @@ fun WalkSoundApp(
             stack = stack + Detail.Artist(name)
         }
 
+        // Atualização: verifica ao abrir o app
+        LaunchedEffect(Unit) { update.checkOnStart() }
+
+        // Protege a tela (sem capturas nem miniatura nos "recentes") no chat e quando o bloqueio está ligado
+        val activity = LocalContext.current.findActivity()
+        val inChat = tab == Tab.Conversas || page == SettingsPage.Privacy || stack.lastOrNull() is Detail.Chat
+        val secure = settings.appLock || inChat
+        LaunchedEffect(secure) {
+            activity?.window?.let { window ->
+                if (secure) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                else window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+            }
+        }
+
+        val hideBars = page == null && stack.lastOrNull() is Detail.Chat
+
         Box(Modifier.fillMaxSize()) {
             Scaffold(
                 bottomBar = {
-                    Column {
-                        MiniPlayer(vm) { expanded = true }
-                        NavigationBar {
-                            Tab.entries.forEach { t ->
-                                NavigationBarItem(
-                                    selected = page == null && tab == t,
-                                    onClick = {
-                                        tab = t
-                                        page = null
-                                        stack = emptyList()
-                                    },
-                                    icon = { Icon(t.icon, contentDescription = stringResource(t.label)) },
-                                    label = { Text(stringResource(t.label)) }
-                                )
+                    if (!hideBars) {
+                        Column {
+                            MiniPlayer(vm) { expanded = true }
+                            NavigationBar {
+                                Tab.entries.forEach { t ->
+                                    NavigationBarItem(
+                                        selected = page == null && stack.isEmpty() && tab == t,
+                                        onClick = {
+                                            tab = t
+                                            page = null
+                                            stack = emptyList()
+                                        },
+                                        icon = { Icon(t.icon, contentDescription = stringResource(t.label)) },
+                                        label = { Text(stringResource(t.label)) }
+                                    )
+                                }
                             }
                         }
                     }
                 }
             ) { padding ->
-                Box(Modifier.fillMaxSize().padding(padding)) {
+                Box(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)) {
                     val currentPage = page
                     if (currentPage != null) {
                         SettingsHost(
@@ -97,6 +123,7 @@ fun WalkSoundApp(
                             settings = settings,
                             vm = vm,
                             audio = audio,
+                            chat = chat,
                             onNavigate = { page = it },
                             onPickPhoto = onPickPhoto
                         )
@@ -111,6 +138,7 @@ fun WalkSoundApp(
                                 onOpenAlbum = { stack = stack + Detail.Album(it) }
                             )
                             is Detail.Album -> AlbumPage(vm, detail.item) { stack = stack.dropLast(1) }
+                            is Detail.Chat -> ChatScreen(chat, vm, detail.summary) { stack = stack.dropLast(1) }
                         }
                     } else {
                         when (tab) {
@@ -121,13 +149,7 @@ fun WalkSoundApp(
                                 onOpenPlaylist = { stack = stack + Detail.PlaylistPage(it) },
                                 onOpenDownloaded = { stack = stack + Detail.Downloaded }
                             )
-                            else -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                Text(
-                                    stringResource(tab.label) + "\n" +
-                                        stringResource(R.string.coming_soon_fmt, tab.soon?.let { stringResource(it) }.orEmpty()),
-                                    textAlign = TextAlign.Center
-                                )
-                            }
+                            Tab.Conversas -> ConversationsScreen(chat) { stack = stack + Detail.Chat(it) }
                         }
                     }
                 }
@@ -135,6 +157,17 @@ fun WalkSoundApp(
 
             if (expanded && vm.hasMedia) {
                 FullPlayer(vm, onClose = { expanded = false }, onOpenArtist = openArtist)
+            }
+
+            // Os avisos de atualização só aparecem com o app desbloqueado
+            if (!settings.locked) {
+                UpdateGate(update, onExit)
+            }
+
+            // Cobre tudo enquanto o app está bloqueado
+            if (settings.locked) {
+                LaunchedEffect(Unit) { onUnlock() }
+                LockScreen(onUnlock)
             }
         }
     }

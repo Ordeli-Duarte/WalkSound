@@ -4,6 +4,12 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+// O chat usa o Firebase. Sem o arquivo google-services.json o app compila normalmente,
+// só que o chat fica desligado (veja docs/CHAT.md).
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
+}
+
 // Versões usadas (aparecem na tela Sobre do app)
 val kotlinVersion = "2.0.21"
 val agpVersion = "8.7.3"
@@ -24,7 +30,7 @@ android {
         minSdk = 26
         targetSdk = 35
         versionCode = System.getenv("VERSION_CODE")?.toIntOrNull() ?: 1
-        versionName = System.getenv("VERSION_NAME") ?: "0.6.0"
+        versionName = System.getenv("VERSION_NAME") ?: "0.7.0"
 
         buildConfigField("String", "KOTLIN_VERSION", "\"$kotlinVersion\"")
         buildConfigField("String", "AGP_VERSION", "\"$agpVersion\"")
@@ -116,6 +122,14 @@ dependencies {
     // Busca e links de áudio (YouTube Music)
     implementation("com.github.TeamNewPipe:NewPipeExtractor:v$newPipeVersion")
     implementation("com.squareup.okhttp3:okhttp:$okhttpVersion")
+
+    // Chat privado (Firebase) e proteção do app
+    implementation(platform("com.google.firebase:firebase-bom:33.5.1"))
+    implementation("com.google.firebase:firebase-auth")
+    implementation("com.google.firebase:firebase-firestore")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.8.1")
+    implementation("androidx.biometric:biometric:1.1.0")
+    implementation("androidx.fragment:fragment:1.8.5")
 
     // Capas
     implementation("io.coil-kt:coil-compose:$coilVersion")

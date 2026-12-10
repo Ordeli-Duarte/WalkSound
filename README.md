@@ -50,6 +50,16 @@ Requer Android 8.0 ou superior. O app não está na Play Store.
 - **Playlists** suas, e **importação por link** de música, álbum ou playlist do YouTube / YouTube Music e do Spotify (as músicas do Spotify são procuradas no YouTube Music pelo nome).
 - **Backup e restauração** das playlists, histórico e configurações num arquivo.
 
+**Conversar (opcional)**
+- **Chat privado por ID**: sem e-mail, telefone ou nome. O app cria um ID aleatório de 12 dígitos para você, que você compartilha com quem quiser. As mensagens têm **criptografia de ponta a ponta**.
+- Compartilhe músicas e playlists no chat, baixe o que receber, crie **playlists em conjunto** e escolha **fundos de conversa** (cores, degradês e corações).
+- Recupere seu ID depois de desinstalar com a **chave de acesso**. Veja [docs/CHAT.md](docs/CHAT.md) para ligar o chat no seu build.
+
+**Segurança e privacidade**
+- Bloqueio opcional do app com digital, rosto ou PIN; tela protegida contra capturas no chat; segredos guardados no cofre do Android e fora de backups.
+- Sem anúncios, sem análise de uso e sem pedir dados pessoais. Exportar e apagar seus dados dentro do app (LGPD).
+- **Atualização dentro do app**: ao abrir, o app avisa se há versão nova e baixa direto do GitHub, sem você precisar abrir o site. Atualizar é opcional.
+
 **Personalizar**
 - 6 idiomas: Português, English (United States), Español, Français, Deutsch e Русский (segue o idioma do aparelho).
 - Tema: padrão do aparelho, claro, escuro e **preto puro** (apaga os pixels em telas OLED).
@@ -64,7 +74,7 @@ Requer Android 8.0 ou superior. O app não está na Play Store.
 | 2 | Playlists, importação por link, biblioteca, artistas | ✅ pronto |
 | 3 | Letras, equalizador, velocidade, saída de áudio, configurações, idiomas, temas e cores | ✅ pronto |
 | 4 | Widget, Android Auto, backup, normalização, transição suave, fila inteligente | ✅ pronto |
-| 5 | **Contas e chat** (e-mail verificado), playlist em conjunto, fundos de conversa | 🔜 próxima |
+| 5 | Chat privado por ID, playlist em conjunto, fundos de conversa, atualização dentro do app, bloqueio do app | ✅ pronto |
 
 ## Android Auto
 
@@ -76,7 +86,7 @@ O WalkSound é um projeto independente e **não é afiliado, apoiado ou conectad
 
 ## Para quem mantém o projeto
 
-Veja [docs/PUBLICAR.md](docs/PUBLICAR.md) (como publicar versões e assinar o APK) e [branding/LEIA-ME.md](branding/LEIA-ME.md) (como trocar a logo).
+Veja [docs/CHAT.md](docs/CHAT.md) (ligar o chat), [docs/PUBLICAR.md](docs/PUBLICAR.md) (como publicar versões e assinar o APK) e [branding/LEIA-ME.md](branding/LEIA-ME.md) (como trocar a logo).
 
 ## Licença
 

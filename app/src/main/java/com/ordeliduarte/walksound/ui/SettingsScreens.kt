@@ -32,6 +32,7 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Lightbulb
@@ -65,10 +66,11 @@ import androidx.compose.ui.unit.dp
 import com.ordeliduarte.walksound.BuildConfig
 import com.ordeliduarte.walksound.R
 import com.ordeliduarte.walksound.audio.AudioViewModel
+import com.ordeliduarte.walksound.chat.ChatViewModel
 import com.ordeliduarte.walksound.player.PlayerViewModel
 import com.ordeliduarte.walksound.settings.SettingsViewModel
 
-enum class SettingsPage { Main, Profile, Appearance, Equalizer, Downloads, Playback, Backup, About, Help }
+enum class SettingsPage { Main, Profile, Appearance, Equalizer, Downloads, Playback, Backup, Privacy, About, Help }
 
 private const val GITHUB_USER = "Ordeli-Duarte"
 private const val GITHUB_PROFILE = "https://github.com/$GITHUB_USER"
@@ -83,6 +85,7 @@ fun SettingsHost(
     settings: SettingsViewModel,
     vm: PlayerViewModel,
     audio: AudioViewModel,
+    chat: ChatViewModel,
     onNavigate: (SettingsPage?) -> Unit,
     onPickPhoto: () -> Unit
 ) {
@@ -97,6 +100,7 @@ fun SettingsHost(
         SettingsPage.Downloads -> DownloadsPage(vm, back)
         SettingsPage.Playback -> PlaybackPage(audio, back)
         SettingsPage.Backup -> BackupPage(vm, settings, audio, back)
+        SettingsPage.Privacy -> PrivacyPage(chat, settings, back)
     }
 }
 
@@ -187,6 +191,7 @@ private fun MainPage(settings: SettingsViewModel, onNavigate: (SettingsPage?) ->
             Triple(SettingsPage.Playback, Icons.Default.PlayArrow, R.string.settings_playback),
             Triple(SettingsPage.Appearance, Icons.Default.Palette, R.string.settings_appearance),
             Triple(SettingsPage.Backup, Icons.Default.Backup, R.string.settings_backup),
+            Triple(SettingsPage.Privacy, Icons.Default.Lock, R.string.settings_privacy),
             Triple(SettingsPage.About, Icons.Default.Info, R.string.settings_about),
             Triple(SettingsPage.Help, Icons.AutoMirrored.Filled.Help, R.string.settings_help)
         )

@@ -1,0 +1,108 @@
+rules_version = '2';
+
+// Regras de segurança do chat do WalkSound.
+// Cole este conteúdo em: Firebase Console > Firestore Database > Regras > Publicar.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function userDoc(id) {
+      return get(/databases/$(database)/documents/users/$(id)).data;
+    }
+
+    // O usuário logado é o dono deste ID?
+    function ownsUser(id) {
+      return signedIn() && userDoc(id).uid == request.auth.uid;
+    }
+
+    // ---------- Perfil público: ID, chave pública ----------
+    match /users/{id} {
+      // Dá para consultar um ID conhecido, mas não listar todos
+      allow get: if signedIn();
+      allow list: if false;
+
+      allow create: if signedIn()
+        && id.matches('^[0-9]{12}$')
+        && request.resource.data.keys().hasOnly(['uid', 'publicKey', 'createdAt', 'consentVersion', 'consentAt'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.publicKey is string
+        && request.resource.data.publicKey.size() < 400;
+
+      allow update: if signedIn()
+        && resource.data.uid == request.auth.uid
+        && request.resource.data.uid == resource.data.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['publicKey', 'consentVersion', 'consentAt']);
+
+      allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+
+      // Cofre com a chave privada (já criptografada no aparelho): só o dono
+      match /vault/{doc} {
+        allow read, write: if ownsUser(id);
+      }
+
+      // Quem o dono bloqueou
+      match /blocks/{other} {
+        allow read, write: if ownsUser(id);
+      }
+    }
+
+    // ---------- Conversas ----------
+    match /chats/{chatId} {
+      function otherOf(d) {
+        return d.members[0] == d.requester ? d.members[1] : d.members[0];
+      }
+
+      allow get: if signedIn() && (resource == null || request.auth.uid in resource.data.memberUids);
+      allow list: if signedIn() && request.auth.uid in resource.data.memberUids;
+
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['members', 'memberUids', 'requester', 'requesterUid', 'status', 'createdAt'])
+        && request.resource.data.members.size() == 2
+        && request.resource.data.memberUids.size() == 2
+        && request.resource.data.status == 'pending'
+        && request.resource.data.requesterUid == request.auth.uid
+        && request.auth.uid in request.resource.data.memberUids
+        && request.resource.data.requester in request.resource.data.members
+        && chatId == request.resource.data.members[0] + '_' + request.resource.data.members[1]
+        && userDoc(request.resource.data.members[0]).uid == request.resource.data.memberUids[0]
+        && userDoc(request.resource.data.members[1]).uid == request.resource.data.memberUids[1]
+        && !exists(/databases/$(database)/documents/users/$(otherOf(request.resource.data))/blocks/$(request.resource.data.requester));
+
+      // Só quem recebeu o pedido pode aceitar; nada mais pode mudar
+      allow update: if signedIn()
+        && request.auth.uid in resource.data.memberUids
+        && request.auth.uid != resource.data.requesterUid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+        && request.resource.data.status == 'accepted';
+
+      allow delete: if signedIn() && request.auth.uid in resource.data.memberUids;
+
+      // ---------- Mensagens (sempre criptografadas no aparelho) ----------
+      match /messages/{msgId} {
+        function chat() {
+          return get(/databases/$(database)/documents/chats/$(chatId)).data;
+        }
+
+        // Quem recebeu o pedido só lê depois de aceitar
+        allow read: if signedIn()
+          && request.auth.uid in chat().memberUids
+          && (chat().status == 'accepted' || request.auth.uid == chat().requesterUid);
+
+        allow create: if signedIn()
+          && request.auth.uid in chat().memberUids
+          && (chat().status == 'accepted' || request.auth.uid == chat().requesterUid)
+          && request.resource.data.keys().hasOnly(['from', 'ts', 'box', 'expireAt'])
+          && request.resource.data.ts == request.time
+          && request.resource.data.from in chat().members
+          && ownsUser(request.resource.data.from)
+          && request.resource.data.box.size() == 2;
+
+        allow update: if false;
+        allow delete: if signedIn() && request.auth.uid in chat().memberUids;
+      }
+    }
+  }
+}

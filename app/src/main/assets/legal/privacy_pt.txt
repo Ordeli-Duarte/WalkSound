@@ -1,0 +1,43 @@
+POLÍTICA DE PRIVACIDADE DO WALKSOUND
+Versão 1 · Atualizada em 07/12/2026
+
+Esta política explica como o WalkSound trata dados pessoais, em conformidade com a Lei Geral de Proteção de Dados (Lei nº 13.709/2018, "LGPD").
+
+1. CONTROLADOR E CONTATO
+Controlador: Ordeli Duarte (pessoa física), desenvolvedor do WalkSound. Encarregado pelo tratamento de dados: o próprio controlador. Contato: página de Discussões em https://github.com/Ordeli-Duarte/WalkSound/discussions.
+
+2. PRINCÍPIO: MINIMIZAÇÃO
+O WalkSound não pede seu nome, e-mail, telefone, CPF, localização, contatos nem agenda. Não usa publicidade, rastreadores nem ferramentas de análise de uso.
+
+3. DADOS TRATADOS
+a) Somente no seu aparelho (não são enviados a ninguém): histórico de pesquisas e de músicas ouvidas, playlists, downloads, configurações, foto de perfil, apelidos dos contatos e a chave privada do chat, protegida pelo cofre de chaves do Android.
+b) Chat (somente se você criar um ID): um ID numérico aleatório; um identificador técnico e uma credencial derivada da sua chave de acesso (tratados pelo Firebase Authentication); sua chave pública; um cofre com sua chave privada, criptografado com a sua chave de acesso e ilegível para o Desenvolvedor e para o provedor; dados da conversa (IDs dos participantes, horários e situação); mensagens criptografadas de ponta a ponta; e o registro do seu aceite destes documentos (versão e data). O conteúdo das mensagens não pode ser lido pelo Desenvolvedor nem pelo provedor.
+c) Atualizações: ao abrir, o aplicativo consulta a API pública do GitHub para saber a versão mais recente. O GitHub pode registrar seu endereço IP. Se você aceitar atualizar, o arquivo é baixado do GitHub.
+d) Busca, reprodução, letras e importação: o aplicativo se conecta ao YouTube Music, à LRCLIB (letras) e a páginas públicas do Spotify (apenas para ler os nomes das faixas de listas que você colar). Esses serviços podem receber seu endereço IP e os termos buscados, conforme as políticas deles.
+
+4. BASES LEGAIS E FINALIDADES
+Consentimento (art. 7º, I), para criar e usar o ID do chat. Execução das funções que você pede (art. 7º, V) e legítimo interesse (art. 7º, IX), para verificar atualizações e manter a segurança. Finalidades: fazer o chat funcionar, proteger o serviço contra abuso e oferecer atualizações.
+
+5. COMPARTILHAMENTO
+O WalkSound não vende dados nem os compartilha para publicidade. Para o chat, usa a Google LLC (Firebase Authentication e Cloud Firestore) como operadora. Para atualizações, usa o GitHub. Para música e letras, usa os serviços citados no item 3.
+
+6. TRANSFERÊNCIA INTERNACIONAL
+A infraestrutura do Google e do GitHub pode processar dados fora do Brasil. O banco de dados do chat é configurado na região de São Paulo, mas serviços de autenticação e de infraestrutura podem operar em outros países. Essas transferências ocorrem conforme o art. 33 da LGPD.
+
+7. RETENÇÃO
+Mensagens são apagadas automaticamente após 180 dias, ou antes, se você apagar a conversa. O ID, as chaves e as conversas permanecem até você apagar sua conta. Ao apagar, esses dados são eliminados do servidor; cópias técnicas do provedor podem persistir por um período limitado.
+
+8. SEGURANÇA
+Medidas adotadas: criptografia de ponta a ponta das mensagens (troca de chaves ECDH P-256 e cifra AES-256-GCM); cofre de chaves do Android; bloqueio opcional do app com digital, rosto ou PIN; bloqueio de capturas de tela no chat; conexões HTTPS; regras de acesso no servidor; segredos fora de backups. Nenhum sistema é totalmente seguro. Em caso de incidente que possa causar risco ou dano relevante, o controlador comunicará a ANPD e os titulares, conforme o art. 48 da LGPD, pelos canais do projeto.
+
+9. SEUS DIREITOS (ART. 18 DA LGPD)
+Você pode pedir confirmação do tratamento, acesso, correção, anonimização, bloqueio ou eliminação, portabilidade, informação sobre compartilhamento e revogação do consentimento. No app, em Configurações > Privacidade e segurança, você pode exportar seus dados e apagar seu ID e todos os dados do servidor. Também pode pedir pelo contato do item 1. Como o ID é pseudônimo, podemos pedir prova de que você controla o ID.
+
+10. CRIANÇAS E ADOLESCENTES
+O chat é destinado a maiores de 18 anos. Menores só devem usá-lo com ciência e autorização de um responsável, e o tratamento deve atender ao seu melhor interesse (art. 14 da LGPD).
+
+11. ALTERAÇÕES
+Esta política pode ser atualizada. Mudanças relevantes poderão exigir novo aceite.
+
+12. RECLAMAÇÕES
+Você pode peticionar à Autoridade Nacional de Proteção de Dados (ANPD).

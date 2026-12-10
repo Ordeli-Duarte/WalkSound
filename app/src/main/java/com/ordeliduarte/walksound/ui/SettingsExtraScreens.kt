@@ -29,6 +29,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.ordeliduarte.walksound.R
 import com.ordeliduarte.walksound.audio.AudioViewModel
+import com.ordeliduarte.walksound.chat.ChatViewModel
 import com.ordeliduarte.walksound.data.BackupManager
 import com.ordeliduarte.walksound.player.PlayerViewModel
 import com.ordeliduarte.walksound.settings.SettingsViewModel
@@ -176,6 +177,158 @@ fun BackupPage(vm: PlayerViewModel, settings: SettingsViewModel, audio: AudioVie
             dismissButton = {
                 TextButton(onClick = { pendingRestore = null }) { Text(stringResource(R.string.cancel)) }
             }
+        )
+    }
+}
+
+/** Privacidade e segurança: bloqueio do app, termos, e os direitos sobre os seus dados (LGPD). */
+@Composable
+fun PrivacyPage(chat: ChatViewModel, settings: SettingsViewModel, onBack: () -> Unit) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var legal by remember { mutableStateOf<LegalKind?>(null) }
+    var confirmDelete by remember { mutableStateOf(false) }
+    var confirmRotate by remember { mutableStateOf(false) }
+
+    val exportedMessage = stringResource(R.string.privacy_exported)
+    val deletedMessage = stringResource(R.string.privacy_deleted)
+    val lockMessage = stringResource(R.string.privacy_lock_unavailable)
+    val errorMessage = stringResource(R.string.chat_error)
+    val copiedMessage = stringResource(R.string.chat_copied)
+    val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
+
+    val exportLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/json")
+    ) { uri ->
+        if (uri != null) {
+            scope.launch {
+                try {
+                    val text = chat.exportData()
+                    withContext(Dispatchers.IO) {
+                        context.contentResolver.openOutputStream(uri)?.use { it.write(text.toByteArray()) }
+                    }
+                    Toast.makeText(context, exportedMessage, Toast.LENGTH_SHORT).show()
+                } catch (e: Exception) {
+                    Toast.makeText(context, errorMessage, Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+    }
+
+    PageFrame(stringResource(R.string.settings_privacy), onBack) {
+        SettingsCard {
+            ToggleRow(
+                stringResource(R.string.privacy_app_lock),
+                stringResource(R.string.privacy_app_lock_desc),
+                settings.appLock
+            ) { enabled ->
+                if (enabled && !AppLock.isAvailable(context)) {
+                    Toast.makeText(context, lockMessage, Toast.LENGTH_LONG).show()
+                } else {
+                    settings.updateAppLock(enabled)
+                }
+            }
+        }
+
+        SettingsCard {
+            Text(stringResource(R.string.privacy_data_title), style = MaterialTheme.typography.titleMedium)
+            Spacer(Modifier.height(4.dp))
+            Text(stringResource(R.string.privacy_data_text), style = MaterialTheme.typography.bodySmall, color = dim())
+            Spacer(Modifier.height(8.dp))
+            TextButton(onClick = { legal = LegalKind.Terms }) { Text(stringResource(R.string.privacy_terms)) }
+            TextButton(onClick = { legal = LegalKind.Policy }) { Text(stringResource(R.string.privacy_policy)) }
+        }
+
+        val id = chat.myId
+        if (chat.available && id != null) {
+            SettingsCard {
+                Text(stringResource(R.string.chat_my_id), style = MaterialTheme.typography.labelMedium)
+                Text(
+                    com.ordeliduarte.walksound.chat.Crypto.formatId(id),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace
+                )
+                Spacer(Modifier.height(12.dp))
+                OutlinedButton(
+                    onClick = { exportLauncher.launch("WalkSound-meus-dados.json") },
+                    enabled = !chat.busy,
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text(stringResource(R.string.privacy_export)) }
+                Spacer(Modifier.height(8.dp))
+                OutlinedButton(
+                    onClick = { confirmRotate = true },
+                    enabled = !chat.busy,
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text(stringResource(R.string.privacy_rotate)) }
+                Spacer(Modifier.height(8.dp))
+                Button(
+                    onClick = { confirmDelete = true },
+                    enabled = !chat.busy,
+                    colors = androidx.compose.material3.ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.error,
+                        contentColor = MaterialTheme.colorScheme.onError
+                    ),
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text(stringResource(R.string.privacy_delete)) }
+            }
+        }
+    }
+
+    legal?.let { LegalDialog(kind = it, onClose = { legal = null }) }
+
+    if (confirmRotate) {
+        AlertDialog(
+            onDismissRequest = { confirmRotate = false },
+            title = { Text(stringResource(R.string.privacy_rotate)) },
+            text = { Text(stringResource(R.string.privacy_rotate_done)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmRotate = false
+                    chat.rotateKey()
+                }) { Text(stringResource(R.string.privacy_rotate)) }
+            },
+            dismissButton = { TextButton(onClick = { confirmRotate = false }) { Text(stringResource(R.string.cancel)) } }
+        )
+    }
+
+    if (confirmDelete) {
+        AlertDialog(
+            onDismissRequest = { confirmDelete = false },
+            title = { Text(stringResource(R.string.privacy_delete_title)) },
+            text = { Text(stringResource(R.string.privacy_delete_text)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmDelete = false
+                    chat.deleteAccount {
+                        Toast.makeText(context, deletedMessage, Toast.LENGTH_SHORT).show()
+                    }
+                }) { Text(stringResource(R.string.privacy_delete)) }
+            },
+            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(stringResource(R.string.cancel)) } }
+        )
+    }
+
+    // Chave nova criada pela troca: aparece uma vez
+    chat.newAccessKey?.let { newKey ->
+        AlertDialog(
+            onDismissRequest = {},
+            title = { Text(stringResource(R.string.chat_key_title)) },
+            text = {
+                Column {
+                    Text(stringResource(R.string.privacy_rotate_done), style = MaterialTheme.typography.bodyMedium)
+                    Spacer(Modifier.height(12.dp))
+                    Text(
+                        newKey,
+                        style = MaterialTheme.typography.titleLarge,
+                        fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace
+                    )
+                    TextButton(onClick = {
+                        clipboard.setText(androidx.compose.ui.text.AnnotatedString(newKey))
+                        Toast.makeText(context, copiedMessage, Toast.LENGTH_SHORT).show()
+                    }) { Text(stringResource(R.string.chat_copy)) }
+                }
+            },
+            confirmButton = { TextButton(onClick = chat::keySaved) { Text(stringResource(R.string.chat_key_saved)) } }
         )
     }
 }

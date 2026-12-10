@@ -1,0 +1,43 @@
+TERMOS DE USO DO WALKSOUND
+Versão 1 · Atualizado em 07/12/2026
+
+1. QUEM SOMOS
+O WalkSound é um aplicativo gratuito e de código aberto (licença GPL-3.0), desenvolvido de forma independente por Ordeli Duarte (GitHub: Ordeli-Duarte), pessoa física, chamado aqui de "Desenvolvedor". Contato: página de Discussões do projeto, em https://github.com/Ordeli-Duarte/WalkSound/discussions.
+
+2. ACEITAÇÃO
+Ao aceitar estes Termos ou usar o aplicativo, você declara que leu e concorda com estes Termos de Uso e com a Política de Privacidade. Se não concordar, não use o aplicativo.
+
+3. O QUE O APLICATIVO FAZ
+O WalkSound é um player de música que busca e toca conteúdo de serviços de terceiros, permite baixar músicas para uso offline, importar listas por link, criar playlists e conversar em um chat privado por ID. O WalkSound não é afiliado, apoiado ou conectado ao Spotify, ao YouTube, ao Google, ao GitHub nem a qualquer outro serviço citado. Todas as marcas pertencem aos seus titulares. O Desenvolvedor não hospeda nem distribui músicas.
+
+4. CONTEÚDO DE TERCEIROS E DIREITOS AUTORAIS
+Você é o único responsável por usar o aplicativo de acordo com as leis de direitos autorais e com os termos de serviço das plataformas acessadas. Baixe e ouça conteúdo apenas na medida em que isso for permitido para você. Serviços de terceiros podem mudar, restringir ou deixar de funcionar a qualquer momento, e o aplicativo pode parar de funcionar por isso.
+
+5. CHAT PRIVADO
+5.1. Você é responsável pelo que envia. É proibido usar o chat para conteúdo ilegal, ameaças, assédio, golpes, spam, exploração de menores ou qualquer violação de direitos de terceiros.
+5.2. As mensagens têm criptografia de ponta a ponta: o Desenvolvedor não consegue lê-las e, por isso, não pode moderá-las. Você pode bloquear contatos e apagar conversas a qualquer momento.
+5.3. O Desenvolvedor pode suspender ou apagar IDs que violem estes Termos, quando tomar conhecimento da violação.
+
+6. CHAVE DE ACESSO
+Seu ID e suas mensagens só podem ser recuperados com a chave de acesso mostrada na criação do ID. A guarda e o sigilo da chave são de sua responsabilidade. Se você a perder, não há como recuperá-la, e o ID e as mensagens ficarão inacessíveis. Quem tiver a chave poderá acessar seu ID.
+
+7. IDADE MÍNIMA
+O chat é destinado a maiores de 18 anos. Menores de 18 anos só podem usá-lo com ciência e autorização de um responsável legal.
+
+8. ATUALIZAÇÕES
+O aplicativo pode oferecer atualizações. Atualizar não é obrigatório. Ao optar por não atualizar, você reconhece e assume o risco de que recursos deixem de funcionar ou funcionem de forma incorreta, de que o aplicativo fique incompatível com serviços de terceiros, de que falhas de segurança já corrigidas em versões novas continuem presentes e de que sua experiência seja prejudicada.
+
+9. AUSÊNCIA DE GARANTIA
+O aplicativo é fornecido "no estado em que se encontra" e "conforme disponível", sem garantia de qualquer tipo, inclusive de funcionamento ininterrupto, ausência de erros, adequação a uma finalidade específica ou segurança absoluta.
+
+10. LIMITAÇÃO DE RESPONSABILIDADE
+Na máxima extensão permitida pela lei aplicável, o Desenvolvedor não se responsabiliza por danos diretos ou indiretos, perda de dados, perda de acesso ao ID ou às mensagens, interrupções, uso indevido do aplicativo, conteúdo de terceiros, descumprimento por você de leis ou de termos de plataformas, nem por falhas de serviços de terceiros (como Google/Firebase, GitHub, YouTube e LRCLIB). Nada nestes Termos exclui ou limita responsabilidades que a lei não permite excluir ou limitar.
+
+11. SEUS DADOS
+O tratamento de dados pessoais está descrito na Política de Privacidade, que faz parte destes Termos.
+
+12. ALTERAÇÕES
+Estes Termos podem ser atualizados. Quando houver mudança relevante, uma nova versão poderá exigir novo aceite.
+
+13. LEI E FORO
+Estes Termos são regidos pelas leis do Brasil. Quando você for consumidor, fica eleito o foro do seu domicílio; nos demais casos, o foro da comarca do domicílio do Desenvolvedor.

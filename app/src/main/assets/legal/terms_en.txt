@@ -1,0 +1,43 @@
+WALKSOUND TERMS OF SERVICE
+Version 1 · Updated 07/12/2026 (day/month/year)
+
+1. WHO WE ARE
+WalkSound is a free, open-source app (GPL-3.0 license) developed independently by Ordeli Duarte (GitHub: Ordeli-Duarte), an individual, called the "Developer" here. Contact: the project’s Discussions page at https://github.com/Ordeli-Duarte/WalkSound/discussions.
+
+2. ACCEPTANCE
+By accepting these Terms or using the app, you confirm that you have read and agree to these Terms of Service and the Privacy Policy. If you don’t agree, don’t use the app.
+
+3. WHAT THE APP DOES
+WalkSound is a music player that searches and plays content from third-party services, lets you download songs for offline use, import lists by link, create playlists and chat privately by ID. WalkSound is not affiliated with, endorsed by or connected to Spotify, YouTube, Google, GitHub or any other service mentioned. All trademarks belong to their owners. The Developer does not host or distribute music.
+
+4. THIRD-PARTY CONTENT AND COPYRIGHT
+You are solely responsible for using the app in line with copyright laws and the terms of service of the platforms it accesses. Download and listen only to the extent this is allowed for you. Third-party services may change, restrict or stop working at any time, and the app may stop working because of that.
+
+5. PRIVATE CHAT
+5.1. You are responsible for what you send. Using the chat for illegal content, threats, harassment, scams, spam, exploitation of minors or any violation of third-party rights is prohibited.
+5.2. Messages are end-to-end encrypted: the Developer cannot read them and therefore cannot moderate them. You can block contacts and delete conversations at any time.
+5.3. The Developer may suspend or delete IDs that violate these Terms when the Developer becomes aware of the violation.
+
+6. ACCESS KEY
+Your ID and messages can only be recovered with the access key shown when the ID is created. Keeping the key safe and secret is your responsibility. If you lose it, it cannot be recovered, and your ID and messages become inaccessible. Anyone who has the key can access your ID.
+
+7. MINIMUM AGE
+The chat is intended for people over 18. Minors may only use it with the knowledge and authorization of a legal guardian.
+
+8. UPDATES
+The app may offer updates. Updating is not mandatory. By choosing not to update, you acknowledge and accept the risk that features may stop working or work incorrectly, that the app may become incompatible with third-party services, that security flaws already fixed in newer versions remain present, and that your experience may suffer.
+
+9. NO WARRANTY
+The app is provided "as is" and "as available", without warranty of any kind, including uninterrupted operation, absence of errors, fitness for a particular purpose or absolute security.
+
+10. LIMITATION OF LIABILITY
+To the fullest extent permitted by applicable law, the Developer is not liable for direct or indirect damages, loss of data, loss of access to the ID or messages, interruptions, misuse of the app, third-party content, your failure to comply with laws or platform terms, or failures of third-party services (such as Google/Firebase, GitHub, YouTube and LRCLIB). Nothing in these Terms excludes or limits liability that cannot be excluded or limited by law.
+
+11. YOUR DATA
+Personal data processing is described in the Privacy Policy, which is part of these Terms.
+
+12. CHANGES
+These Terms may be updated. For relevant changes, a new version may require new acceptance.
+
+13. GOVERNING LAW
+These Terms are governed by the laws of Brazil. Where you are a consumer, the courts of your place of residence apply; otherwise, the courts of the Developer’s place of residence.

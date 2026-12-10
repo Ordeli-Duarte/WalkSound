@@ -44,3 +44,11 @@ Depois, em **Settings → Secrets and variables → Actions**, crie:
 
 ## 5. Trocar a logo
 Coloque `branding/logo.png` no repositório e publique uma nova versão.
+
+## Atualização automática dentro do app
+Ao abrir, o app consulta a **última release** do repositório (API pública do GitHub, sem login). Para ele reconhecer
+a versão nova:
+- A tag precisa ter o formato `vX.Y.Z` (ex.: `v0.7.0`), sempre **maior** que a anterior.
+- A release precisa conter **um arquivo `.apk`** (o workflow já anexa `WalkSound.apk`).
+- Não marque a release como "pré-lançamento" (essas não aparecem como "última").
+- Assine sempre com a **mesma chave**: o Android só instala a atualização por cima se a assinatura for igual.

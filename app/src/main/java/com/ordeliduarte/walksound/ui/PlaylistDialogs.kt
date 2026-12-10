@@ -37,7 +37,8 @@ fun NameDialog(
     confirmLabel: String,
     initial: String,
     onConfirm: (String) -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    hint: String = stringResource(R.string.playlist_name_hint)
 ) {
     var text by remember { mutableStateOf(initial) }
     AlertDialog(
@@ -48,7 +49,7 @@ fun NameDialog(
                 value = text,
                 onValueChange = { text = it.take(60) },
                 singleLine = true,
-                placeholder = { Text(stringResource(R.string.playlist_name_hint)) }
+                placeholder = { Text(hint) }
             )
         },
         confirmButton = {

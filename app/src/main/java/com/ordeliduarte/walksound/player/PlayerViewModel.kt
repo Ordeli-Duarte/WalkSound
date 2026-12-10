@@ -21,6 +21,8 @@ import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.ordeliduarte.walksound.R
+import com.ordeliduarte.walksound.chat.ChatRepository
+import com.ordeliduarte.walksound.chat.Content
 import com.ordeliduarte.walksound.data.ArtistItem
 import com.ordeliduarte.walksound.data.DownloadCenter
 import com.ordeliduarte.walksound.data.DownloadItem
@@ -173,6 +175,13 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
             }
         }, ContextCompat.getMainExecutor(context))
 
+        // Atualiza playlists e histórico quando algo muda (inclusive vindo do chat)
+        viewModelScope.launch {
+            store.changes.collect {
+                playlists = store.playlists()
+                plays = store.plays
+            }
+        }
         viewModelScope.launch { DownloadCenter.active.collect { downloading = it } }
         viewModelScope.launch { DownloadCenter.version.collect { refreshDownloads() } }
     }
@@ -393,6 +402,18 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
     fun addToPlaylist(id: String, track: Track) {
         store.addToPlaylist(id, listOf(track))
         refreshPlaylists()
+        // Playlist em conjunto: avisa o amigo pelo chat (cifrado)
+        val friend = store.playlists().firstOrNull { it.id == id }?.sharedWith
+        val me = if (friend != null) ChatRepository.myId() else null
+        if (friend != null && me != null) {
+            viewModelScope.launch {
+                try {
+                    ChatRepository.send(ChatRepository.chatIdFor(me, friend), friend, Content.CollabAdd(id.removePrefix("shared-"), track))
+                } catch (e: Exception) {
+                    // sem internet agora: a música fica só na sua cópia
+                }
+            }
+        }
     }
 
     fun removeFromPlaylist(id: String, url: String) {

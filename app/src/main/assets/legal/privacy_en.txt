@@ -1,0 +1,43 @@
+WALKSOUND PRIVACY POLICY
+Version 1 · Updated 07/12/2026 (day/month/year)
+
+This policy explains how WalkSound handles personal data, in line with Brazil’s General Data Protection Law (Law No. 13,709/2018, "LGPD").
+
+1. CONTROLLER AND CONTACT
+Controller: Ordeli Duarte (an individual), WalkSound’s developer. Data protection officer: the controller. Contact: the Discussions page at https://github.com/Ordeli-Duarte/WalkSound/discussions.
+
+2. PRINCIPLE: DATA MINIMIZATION
+WalkSound does not ask for your name, e-mail, phone number, ID number, location, contacts or calendar. It uses no advertising, trackers or usage analytics.
+
+3. DATA PROCESSED
+a) Only on your device (sent to no one): search and listening history, playlists, downloads, settings, profile photo, contact nicknames and the chat private key, protected by Android’s key store.
+b) Chat (only if you create an ID): a random numeric ID; a technical identifier and a credential derived from your access key (handled by Firebase Authentication); your public key; a vault with your private key, encrypted with your access key and unreadable to the Developer and the provider; conversation data (participant IDs, times and status); end-to-end encrypted messages; and the record of your acceptance of these documents (version and date). The Developer and the provider cannot read message contents.
+c) Updates: on launch, the app queries GitHub’s public API to learn the latest version. GitHub may log your IP address. If you accept to update, the file is downloaded from GitHub.
+d) Search, playback, lyrics and import: the app connects to YouTube Music, LRCLIB (lyrics) and public Spotify pages (only to read track names from lists you paste). These services may receive your IP address and search terms under their own policies.
+
+4. LEGAL BASES AND PURPOSES
+Consent (Art. 7, I), to create and use the chat ID. Performance of the functions you request (Art. 7, V) and legitimate interest (Art. 7, IX), to check for updates and keep things secure. Purposes: making the chat work, protecting the service from abuse and offering updates.
+
+5. SHARING
+WalkSound does not sell data or share it for advertising. For the chat it uses Google LLC (Firebase Authentication and Cloud Firestore) as a processor. For updates it uses GitHub. For music and lyrics it uses the services listed in item 3.
+
+6. INTERNATIONAL TRANSFERS
+Google’s and GitHub’s infrastructure may process data outside Brazil. The chat database is set up in the São Paulo region, but authentication and infrastructure services may operate in other countries. These transfers follow Art. 33 of the LGPD.
+
+7. RETENTION
+Messages are deleted automatically after 180 days, or sooner if you delete the conversation. The ID, keys and conversations remain until you delete your account. When you delete, they are removed from the server; the provider’s technical copies may persist for a limited period.
+
+8. SECURITY
+Measures: end-to-end message encryption (ECDH P-256 key exchange and AES-256-GCM); Android key store; optional app lock with fingerprint, face or PIN; screenshot blocking in the chat; HTTPS connections; server access rules; secrets kept out of backups. No system is completely secure. In case of an incident that may cause relevant risk or harm, the controller will notify the ANPD and data subjects, under Art. 48 of the LGPD, through the project’s channels.
+
+9. YOUR RIGHTS (ART. 18 OF THE LGPD)
+You may request confirmation of processing, access, correction, anonymization, blocking or deletion, portability, information about sharing and withdrawal of consent. In the app, under Settings > Privacy and security, you can export your data and delete your ID and all server data. You can also ask through the contact in item 1. Because the ID is a pseudonym, we may ask for proof that you control it.
+
+10. CHILDREN AND TEENAGERS
+The chat is intended for people over 18. Minors should only use it with a guardian’s knowledge and authorization, and processing must serve their best interests (Art. 14 of the LGPD).
+
+11. CHANGES
+This policy may be updated. Relevant changes may require new acceptance.
+
+12. COMPLAINTS
+You may petition Brazil’s National Data Protection Authority (ANPD).

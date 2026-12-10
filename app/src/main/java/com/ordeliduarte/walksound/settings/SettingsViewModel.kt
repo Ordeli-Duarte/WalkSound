@@ -7,6 +7,7 @@ import android.graphics.BitmapFactory
 import android.graphics.Matrix
 import android.media.ExifInterface
 import android.net.Uri
+import android.os.SystemClock
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -44,6 +45,37 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
         private set
     var photoVersion by mutableIntStateOf(prefs.getInt("photo_version", 0))
         private set
+
+    /** Bloqueio do app com digital, rosto ou PIN do celular. */
+    var appLock by mutableStateOf(prefs.getBoolean("app_lock", false))
+        private set
+
+    /** O app abre bloqueado quando o bloqueio está ligado. */
+    var locked by mutableStateOf(prefs.getBoolean("app_lock", false))
+        private set
+
+    private var stoppedAt = 0L
+
+    fun updateAppLock(enabled: Boolean) {
+        appLock = enabled
+        prefs.edit().putBoolean("app_lock", enabled).apply()
+        if (!enabled) locked = false
+    }
+
+    fun markUnlocked() {
+        locked = false
+    }
+
+    fun onAppStopped() {
+        stoppedAt = SystemClock.elapsedRealtime()
+    }
+
+    /** Ao voltar para o app depois de mais de 30 segundos fora, bloqueia de novo. */
+    fun onAppStarted() {
+        if (appLock && stoppedAt != 0L && SystemClock.elapsedRealtime() - stoppedAt > LOCK_DELAY_MS) {
+            locked = true
+        }
+    }
 
     val hasPhoto: Boolean get() = photoVersion > 0 && photoFile.exists()
 
@@ -131,5 +163,6 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
 
     companion object {
         const val PREFS = "settings"
+        private const val LOCK_DELAY_MS = 30_000L
     }
 }

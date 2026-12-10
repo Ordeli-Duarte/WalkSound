@@ -4,6 +4,7 @@ import android.content.Context
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
+import kotlinx.coroutines.flow.MutableStateFlow
 import java.io.IOException
 import java.util.UUID
 
@@ -24,7 +25,9 @@ data class Playlist(
     val id: String,
     val name: String,
     val tracks: List<Track>,
-    val createdAt: Long
+    val createdAt: Long,
+    /** ID do amigo, quando é uma playlist em conjunto do chat (senão, null). */
+    val sharedWith: String? = null
 )
 
 /** Uma música baixada (ou que falhou ao baixar). */
@@ -62,6 +65,9 @@ class LocalStore private constructor(context: Context) {
     private val playMap = LinkedHashMap<String, PlayStat>()
     private val downloadMap = LinkedHashMap<String, DownloadItem>()
     private val playlistMap = LinkedHashMap<String, Playlist>()
+
+    /** Sobe a cada mudança salva; as telas usam para se atualizar. */
+    val changes = MutableStateFlow(0)
 
     val searches: List<String> get() = synchronized(this) { searchList.toList() }
     val plays: List<PlayStat> get() = synchronized(this) { playMap.values.toList() }
@@ -190,6 +196,30 @@ class LocalStore private constructor(context: Context) {
         save()
     }
 
+    // ---- Playlists em conjunto (chat) ----
+
+    /** Cria, se ainda não existir, a cópia local de uma playlist em conjunto. */
+    @Synchronized
+    fun ensureSharedPlaylist(pid: String, name: String, otherId: String) {
+        val id = "shared-$pid"
+        if (playlistMap.containsKey(id)) return
+        playlistMap[id] = Playlist(id, name.trim().ifEmpty { "Playlist" }, emptyList(), System.currentTimeMillis(), otherId)
+        save()
+    }
+
+    @Synchronized
+    fun addToSharedPlaylist(pid: String, track: Track, otherId: String) {
+        val id = "shared-$pid"
+        if (!playlistMap.containsKey(id)) {
+            playlistMap[id] = Playlist(id, "Playlist", emptyList(), System.currentTimeMillis(), otherId)
+        }
+        val p = playlistMap.getValue(id)
+        if (p.tracks.none { it.url == track.url }) {
+            playlistMap[id] = p.copy(tracks = p.tracks + track)
+        }
+        save()
+    }
+
     // ---- Backup ----
 
     /** Dados para o backup: pesquisas, músicas ouvidas e playlists (sem os downloads). */
@@ -277,7 +307,10 @@ class LocalStore private constructor(context: Context) {
                         )
                     }
                 }
-                playlistMap[id] = Playlist(id, o.optString("name", "Playlist"), tracks, o.optLong("created", 0L))
+                playlistMap[id] = Playlist(
+                    id, o.optString("name", "Playlist"), tracks, o.optLong("created", 0L),
+                    o.optString("shared", "").ifEmpty { null }
+                )
             }
         }
     }
@@ -338,6 +371,7 @@ class LocalStore private constructor(context: Context) {
                     .put("id", p.id)
                     .put("name", p.name)
                     .put("created", p.createdAt)
+                    .put("shared", p.sharedWith ?: "")
                     .put("tracks", ta)
             )
         }
@@ -348,6 +382,7 @@ class LocalStore private constructor(context: Context) {
     private fun save() {
         try {
             file.writeText(buildJson(includeDownloads = true).toString())
+            changes.value = changes.value + 1
         } catch (e: IOException) {
             // Sem espaço ou sem permissão: o app continua funcionando, só não guarda
         }
