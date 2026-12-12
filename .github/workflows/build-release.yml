@@ -1,5 +1,5 @@
 
-name: Compilar e publicar APK
+name: "Compilar e publicar APK"
 
 on:
   push:
@@ -54,6 +54,19 @@ jobs:
           if [ -n "$KEYSTORE_BASE64" ]; then
             echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/walksound.jks"
             echo "KEYSTORE_PATH=$RUNNER_TEMP/walksound.jks" >> "$GITHUB_ENV"
+          fi
+
+      - name: Configurar Firebase para o chat
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -n "$GOOGLE_SERVICES_JSON" ]; then
+            printf '%s' "$GOOGLE_SERVICES_JSON" | base64 --decode > app/google-services.json
+            python3 -m json.tool app/google-services.json > /dev/null
+            echo "Firebase configurado."
+          else
+            echo "::error::GOOGLE_SERVICES_JSON não foi configurado."
+            exit 1
           fi
 
       - name: Compilar
