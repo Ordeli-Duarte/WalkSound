@@ -11,7 +11,7 @@ if (file("google-services.json").exists()) {
 }
 
 // Versões usadas (aparecem na tela Sobre do app)
-val kotlinVersion = "2.0.21"
+val kotlinVersion = "2.4.21"
 val agpVersion = "8.7.3"
 val gradleVersion = "8.9"
 val javaVersion = "17"
