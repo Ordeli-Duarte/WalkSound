@@ -13,7 +13,7 @@ if (file("google-services.json").exists()) {
 // Versões usadas (aparecem na tela Sobre do app)
 val kotlinVersion = "2.4.21"
 val agpVersion = "8.7.3"
-val gradleVersion = "8.9"
+val gradleVersion = "8.14.4"
 val javaVersion = "17"
 val composeBomVersion = "2024.10.01"
 val media3Version = "1.5.1"
