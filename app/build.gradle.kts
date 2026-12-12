@@ -80,9 +80,6 @@ android {
         // Necessário para o NewPipeExtractor em Androids antigos
         isCoreLibraryDesugaringEnabled = true
     }
-    kotlinOptions {
-        jvmTarget = "17"
-    }
     buildFeatures {
         compose = true
         buildConfig = true
@@ -100,6 +97,12 @@ android {
                 "META-INF/*.kotlin_module"
             )
         }
+    }
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
     }
 }
 
