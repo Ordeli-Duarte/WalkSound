@@ -292,4 +292,15 @@
     <string name="chatbg_pink">Rosa</string>
     <string name="chatbg_green">Floresta</string>
     <string name="chatbg_graphite">Grafite</string>
+    <string name="chat_temporary">Mensagens temporárias</string>
+    <string name="chat_temporary_text">As novas mensagens somem para vocês dois após o tempo escolhido, contado a partir do envio.</string>
+    <string name="chat_temporary_on">Mensagens temporárias ativadas: %1$s</string>
+    <string name="chat_temporary_off">Mensagens temporárias desativadas.</string>
+    <string name="chat_timer_off">Desativadas</string>
+    <string name="chat_timer_hour">1 hora</string>
+    <string name="chat_timer_day">24 horas</string>
+    <string name="chat_timer_week">7 dias</string>
+    <string name="chat_delete_message">Apagar mensagem</string>
+    <string name="chat_delete_for_me">Apagar para mim</string>
+    <string name="chat_delete_for_everyone">Apagar para todos</string>
 </resources>

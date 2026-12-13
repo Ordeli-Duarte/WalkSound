@@ -2,9 +2,11 @@ package com.ordeliduarte.walksound.ui
 
 import android.content.Intent
 import android.widget.Toast
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -39,6 +41,7 @@ import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -51,6 +54,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -418,6 +422,8 @@ fun ChatScreen(chat: ChatViewModel, vm: PlayerViewModel, summary: ChatSummary, o
     var playlistPicker by remember { mutableStateOf(false) }
     var collabDialog by remember { mutableStateOf(false) }
     var text by remember { mutableStateOf("") }
+    var timerDialog by remember { mutableStateOf(false) }
+    var selected by remember { mutableStateOf<UiMessage?>(null) }
 
     Column(
         Modifier
@@ -440,6 +446,9 @@ fun ChatScreen(chat: ChatViewModel, vm: PlayerViewModel, summary: ChatSummary, o
                         DropdownMenuItem(text = { Text(stringResource(R.string.chat_nickname)) }, onClick = { menu = false; nicknameDialog = true })
                         DropdownMenuItem(text = { Text(stringResource(R.string.chat_security)) }, onClick = { menu = false; securityDialog = true; chat.loadSafetyCode() })
                         DropdownMenuItem(text = { Text(stringResource(R.string.chat_background)) }, onClick = { menu = false; backgroundDialog = true })
+                        if (!current.isPending) {
+                            DropdownMenuItem(text = { Text(stringResource(R.string.chat_temporary)) }, onClick = { menu = false; timerDialog = true })
+                        }
                         DropdownMenuItem(text = { Text(stringResource(R.string.chat_delete)) }, onClick = { menu = false; deleteDialog = true })
                     }
                 }
@@ -448,7 +457,7 @@ fun ChatScreen(chat: ChatViewModel, vm: PlayerViewModel, summary: ChatSummary, o
 
         // Mensagens
         val listState = rememberLazyListState()
-        LaunchedEffect(chat.messages.size) {
+        LaunchedEffect(chat.messages.lastOrNull()?.id) {
             if (chat.messages.isNotEmpty()) listState.animateScrollToItem(chat.messages.lastIndex)
         }
         LazyColumn(
@@ -457,7 +466,9 @@ fun ChatScreen(chat: ChatViewModel, vm: PlayerViewModel, summary: ChatSummary, o
             contentPadding = PaddingValues(12.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            items(chat.messages, key = { it.id }) { message -> MessageItem(message, vm) }
+            items(chat.messages, key = { it.id }) { message ->
+                MessageItem(message, vm, onLongPress = { selected = message })
+            }
         }
 
         chat.error?.let {
@@ -523,6 +534,30 @@ fun ChatScreen(chat: ChatViewModel, vm: PlayerViewModel, summary: ChatSummary, o
     }
 
     // ---------- Diálogos ----------
+    selected?.let { message ->
+        DeleteMessageDialog(
+            fromMe = message.fromMe,
+            onForMe = {
+                chat.deleteForMe(message.id)
+                selected = null
+            },
+            onForEveryone = {
+                chat.deleteForEveryone(message)
+                selected = null
+            },
+            onDismiss = { selected = null }
+        )
+    }
+    if (timerDialog) {
+        TimerDialog(
+            selected = chat.timerOf(current.chatId),
+            onPick = {
+                chat.setTimer(it)
+                timerDialog = false
+            },
+            onDismiss = { timerDialog = false }
+        )
+    }
     if (nicknameDialog) {
         NameDialog(
             title = stringResource(R.string.chat_nickname),
@@ -615,37 +650,53 @@ fun ChatScreen(chat: ChatViewModel, vm: PlayerViewModel, summary: ChatSummary, o
 // ======================= Mensagens =======================
 
 @Composable
-private fun MessageItem(message: UiMessage, vm: PlayerViewModel) {
+private fun MessageItem(message: UiMessage, vm: PlayerViewModel, onLongPress: () -> Unit) {
     when (val content = message.content) {
-        null -> Bubble(message.fromMe) {
+        null -> Bubble(message, onLongPress) {
             Text(
                 stringResource(R.string.chat_cant_read),
                 style = MaterialTheme.typography.bodySmall,
                 fontStyle = FontStyle.Italic
             )
         }
-        is Content.Text -> Bubble(message.fromMe) { Text(content.text) }
-        is Content.Song -> Bubble(message.fromMe) { SongCard(content.track, vm) }
-        is Content.PlaylistShare -> Bubble(message.fromMe) { PlaylistCard(content, vm) }
+        is Content.Text -> Bubble(message, onLongPress) { Text(content.text) }
+        is Content.Song -> Bubble(message, onLongPress) { SongCard(content.track, vm) }
+        is Content.PlaylistShare -> Bubble(message, onLongPress) { PlaylistCard(content, vm) }
         is Content.CollabCreate -> SystemLine(stringResource(R.string.chat_collab_created, content.name))
         is Content.CollabAdd -> {
             val playlistName = vm.playlists.firstOrNull { it.id == "shared-${content.pid}" }?.name ?: "…"
             SystemLine(stringResource(R.string.chat_collab_added, playlistName, content.track.title))
         }
         is Content.Background -> SystemLine(stringResource(R.string.chat_bg_changed))
+        is Content.Timer -> SystemLine(
+            if (content.seconds > 0) stringResource(R.string.chat_temporary_on, timerLabel(content.seconds))
+            else stringResource(R.string.chat_temporary_off)
+        )
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun Bubble(fromMe: Boolean, content: @Composable () -> Unit) {
+private fun Bubble(message: UiMessage, onLongPress: () -> Unit, content: @Composable () -> Unit) {
+    val fromMe = message.fromMe
+    val shape = RoundedCornerShape(16.dp)
     Row(Modifier.fillMaxWidth(), horizontalArrangement = if (fromMe) Arrangement.End else Arrangement.Start) {
         Surface(
-            shape = RoundedCornerShape(16.dp),
+            shape = shape,
             color = if (fromMe) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer,
             contentColor = if (fromMe) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.widthIn(max = 300.dp)
+            modifier = Modifier.widthIn(max = 300.dp).clip(shape).combinedClickable(onClick = {}, onLongClick = onLongPress)
         ) {
-            Column(Modifier.padding(12.dp)) { content() }
+            Column(Modifier.padding(12.dp)) {
+                content()
+                if (message.temporary) {
+                    Icon(
+                        Icons.Default.Schedule,
+                        contentDescription = stringResource(R.string.chat_temporary),
+                        modifier = Modifier.align(Alignment.End).size(12.dp)
+                    )
+                }
+            }
         }
     }
 }
@@ -706,6 +757,63 @@ private fun PlaylistCard(share: Content.PlaylistShare, vm: PlayerViewModel) {
             Icon(Icons.Default.Download, contentDescription = stringResource(R.string.playlist_download_all))
         }
     }
+}
+
+// ======================= Apagar e mensagens temporárias =======================
+
+private val TIMER_OPTIONS = listOf(0L, 3_600L, 86_400L, 604_800L)
+
+@Composable
+private fun timerLabel(seconds: Long): String = stringResource(
+    when (seconds) {
+        3_600L -> R.string.chat_timer_hour
+        86_400L -> R.string.chat_timer_day
+        604_800L -> R.string.chat_timer_week
+        else -> R.string.chat_timer_off
+    }
+)
+
+@Composable
+private fun TimerDialog(selected: Long, onPick: (Long) -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.chat_temporary)) },
+        text = {
+            Column {
+                Text(stringResource(R.string.chat_temporary_text), style = MaterialTheme.typography.bodySmall)
+                Spacer(Modifier.height(8.dp))
+                TIMER_OPTIONS.forEach { option ->
+                    Row(
+                        Modifier.fillMaxWidth().clickable { onPick(option) }.padding(vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        RadioButton(selected = option == selected, onClick = { onPick(option) })
+                        Text(timerLabel(option))
+                    }
+                }
+            }
+        },
+        confirmButton = {},
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } }
+    )
+}
+
+@Composable
+private fun DeleteMessageDialog(fromMe: Boolean, onForMe: () -> Unit, onForEveryone: () -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.chat_delete_message)) },
+        text = {
+            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.End) {
+                TextButton(onClick = onForMe) { Text(stringResource(R.string.chat_delete_for_me)) }
+                if (fromMe) {
+                    TextButton(onClick = onForEveryone) { Text(stringResource(R.string.chat_delete_for_everyone)) }
+                }
+            }
+        },
+        confirmButton = {},
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } }
+    )
 }
 
 // ======================= Seletores =======================

@@ -14,6 +14,8 @@ import com.ordeliduarte.walksound.data.Playlist
 import com.ordeliduarte.walksound.data.PrivacyPrefs
 import com.ordeliduarte.walksound.data.Track
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
@@ -44,6 +46,9 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
         private set
     var backgrounds by mutableStateOf(loadMap("bg"))
         private set
+    /** Duração das mensagens temporárias por conversa, em segundos. */
+    var timers by mutableStateOf(loadMap("timer"))
+        private set
 
     var current by mutableStateOf<ChatSummary?>(null)
         private set
@@ -54,6 +59,8 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
 
     private var chatsListener: ListenerRegistration? = null
     private var messagesListener: ListenerRegistration? = null
+    private var lastRaws: List<RawMessage> = emptyList()
+    private var expiryJob: Job? = null
 
     init {
         SecureStore.init(app)
@@ -167,6 +174,7 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
                 local.edit().clear().apply()
                 nicknames = emptyMap()
                 backgrounds = emptyMap()
+                timers = emptyMap()
                 onDone()
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
@@ -224,6 +232,8 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
     fun closeConversation() {
         messagesListener?.remove()
         messagesListener = null
+        expiryJob?.cancel()
+        lastRaws = emptyList()
         current = null
         messages = emptyList()
     }
@@ -239,7 +249,12 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
         val me = myId ?: return
         val seen = loadSeen()
         var changed = false
-        val list = raws.map { raw ->
+        lastRaws = raws
+        val now = System.currentTimeMillis()
+        val hidden = loadIds("hidden")
+        val (expired, alive) = raws.partition { it.expireMs <= now }
+        var timer: Long? = null
+        val list = alive.mapNotNull { raw ->
             val content = ChatRepository.open(chat.chatId, raw)
             val fromMe = raw.from == me
             if (!fromMe && raw.id !in seen && content != null) {
@@ -247,10 +262,64 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
                 seen.add(raw.id)
                 changed = true
             }
-            UiMessage(raw.id, fromMe, raw.tsMs, content)
+            // A escolha mais recente vale para os dois
+            if (content is Content.Timer) timer = content.seconds
+            if (raw.id in hidden) null
+            else UiMessage(raw.id, fromMe, raw.tsMs, content, ChatRepository.isTemporary(raw))
         }
         if (changed) saveSeen(seen)
+        timer?.let { setTimerLocal(chat.chatId, it) }
         messages = list
+        purge(chat.chatId, expired)
+        scheduleExpiry(chat, alive, now)
+    }
+
+    /** Remove do servidor as mensagens temporárias vencidas. */
+    private fun purge(chatId: String, expired: List<RawMessage>) {
+        expired.forEach { raw ->
+            viewModelScope.launch {
+                try {
+                    ChatRepository.deleteMessage(chatId, raw.id)
+                } catch (e: Exception) {
+                    if (e is CancellationException) throw e
+                    // o prazo (TTL) do servidor apaga depois
+                }
+            }
+        }
+    }
+
+    /** Atualiza a tela quando a próxima mensagem vencer. */
+    private fun scheduleExpiry(chat: ChatSummary, alive: List<RawMessage>, now: Long) {
+        expiryJob?.cancel()
+        val next = alive.minOfOrNull { it.expireMs } ?: return
+        expiryJob = viewModelScope.launch {
+            delay(next - now + 500)
+            if (current?.chatId == chat.chatId) process(chat, lastRaws)
+        }
+    }
+
+    // ---------------- Apagar mensagens ----------------
+
+    /** Some só neste celular. */
+    fun deleteForMe(messageId: String) {
+        val hidden = loadIds("hidden")
+        hidden.add(messageId)
+        saveIds("hidden", hidden, 5000)
+        messages = messages.filterNot { it.id == messageId }
+    }
+
+    /** Apaga do servidor; só vale para mensagens suas. */
+    fun deleteForEveryone(message: UiMessage) {
+        val chat = current ?: return
+        if (!message.fromMe) return
+        viewModelScope.launch {
+            try {
+                ChatRepository.deleteMessage(chat.chatId, message.id)
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+                error = R.string.chat_error
+            }
+        }
     }
 
     private fun applyControl(chat: ChatSummary, content: Content) {
@@ -293,6 +362,7 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
             try {
                 closeConversation()
                 ChatRepository.deleteChat(chat.chatId)
+                setTimerLocal(chat.chatId, 0L)
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
                 error = R.string.chat_error
@@ -304,9 +374,12 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun send(content: Content) {
         val chat = current ?: return
+        // Só o que é conversa expira; playlists em conjunto e fundo precisam chegar ao amigo
+        val expires = content is Content.Text || content is Content.Song || content is Content.PlaylistShare
+        val ttl = if (expires) timerOf(chat.chatId) else 0L
         viewModelScope.launch {
             try {
-                ChatRepository.send(chat.chatId, chat.otherId, content)
+                ChatRepository.send(chat.chatId, chat.otherId, content, ttl)
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
                 error = R.string.chat_error
@@ -336,6 +409,23 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
         val chat = current ?: return
         setBackgroundLocal(chat.chatId, style)
         send(Content.Background(style))
+    }
+
+    fun timerOf(chatId: String): Long = timers[chatId]?.toLongOrNull() ?: 0L
+
+    fun setTimer(seconds: Long) {
+        val chat = current ?: return
+        if (seconds == timerOf(chat.chatId)) return
+        setTimerLocal(chat.chatId, seconds)
+        send(Content.Timer(seconds))
+    }
+
+    private fun setTimerLocal(chatId: String, seconds: Long) {
+        if (seconds == timerOf(chatId)) return
+        val map = timers.toMutableMap()
+        map[chatId] = seconds.toString()
+        timers = map
+        saveMap("timer", map)
     }
 
     // ---------------- Apelido, fundo e código de segurança ----------------
@@ -385,16 +475,20 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
         local.edit().putString(key, JSONObject(map).toString()).apply()
     }
 
-    private fun loadSeen(): MutableSet<String> = try {
-        val arr = JSONArray(local.getString("seen", "[]") ?: "[]")
+    private fun loadSeen(): MutableSet<String> = loadIds("seen")
+
+    private fun saveSeen(seen: MutableSet<String>) = saveIds("seen", seen, 1500)
+
+    private fun loadIds(key: String): MutableSet<String> = try {
+        val arr = JSONArray(local.getString(key, "[]") ?: "[]")
         (0 until arr.length()).map { arr.getString(it) }.toCollection(LinkedHashSet())
     } catch (e: Exception) {
         LinkedHashSet()
     }
 
-    private fun saveSeen(seen: MutableSet<String>) {
-        val trimmed = seen.toList().takeLast(1500)
-        local.edit().putString("seen", JSONArray(trimmed).toString()).apply()
+    private fun saveIds(key: String, ids: Set<String>, limit: Int) {
+        val trimmed = ids.toList().takeLast(limit)
+        local.edit().putString(key, JSONArray(trimmed).toString()).apply()
     }
 
     override fun onCleared() {

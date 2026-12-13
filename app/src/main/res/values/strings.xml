@@ -293,4 +293,15 @@
     <string name="chatbg_pink">Pink</string>
     <string name="chatbg_green">Forest</string>
     <string name="chatbg_graphite">Graphite</string>
+    <string name="chat_temporary">Disappearing messages</string>
+    <string name="chat_temporary_text">New messages disappear for both of you after the chosen time, counted from when they are sent.</string>
+    <string name="chat_temporary_on">Disappearing messages turned on: %1$s</string>
+    <string name="chat_temporary_off">Disappearing messages turned off.</string>
+    <string name="chat_timer_off">Off</string>
+    <string name="chat_timer_hour">1 hour</string>
+    <string name="chat_timer_day">24 hours</string>
+    <string name="chat_timer_week">7 days</string>
+    <string name="chat_delete_message">Delete message</string>
+    <string name="chat_delete_for_me">Delete for me</string>
+    <string name="chat_delete_for_everyone">Delete for everyone</string>
 </resources>

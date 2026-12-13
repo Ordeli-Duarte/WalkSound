@@ -292,4 +292,15 @@
     <string name="chatbg_pink">Rosa</string>
     <string name="chatbg_green">Wald</string>
     <string name="chatbg_graphite">Graphit</string>
+    <string name="chat_temporary">Selbstlöschende Nachrichten</string>
+    <string name="chat_temporary_text">Neue Nachrichten verschwinden bei euch beiden nach der gewählten Zeit, gerechnet ab dem Senden.</string>
+    <string name="chat_temporary_on">Selbstlöschende Nachrichten aktiviert: %1$s</string>
+    <string name="chat_temporary_off">Selbstlöschende Nachrichten deaktiviert.</string>
+    <string name="chat_timer_off">Aus</string>
+    <string name="chat_timer_hour">1 Stunde</string>
+    <string name="chat_timer_day">24 Stunden</string>
+    <string name="chat_timer_week">7 Tage</string>
+    <string name="chat_delete_message">Nachricht löschen</string>
+    <string name="chat_delete_for_me">Für mich löschen</string>
+    <string name="chat_delete_for_everyone">Für alle löschen</string>
 </resources>

@@ -294,4 +294,15 @@
     <string name="chatbg_pink">Розовый</string>
     <string name="chatbg_green">Лес</string>
     <string name="chatbg_graphite">Графит</string>
+    <string name="chat_temporary">Исчезающие сообщения</string>
+    <string name="chat_temporary_text">Новые сообщения исчезают у вас обоих через выбранное время после отправки.</string>
+    <string name="chat_temporary_on">Исчезающие сообщения включены: %1$s</string>
+    <string name="chat_temporary_off">Исчезающие сообщения выключены.</string>
+    <string name="chat_timer_off">Выключены</string>
+    <string name="chat_timer_hour">1 час</string>
+    <string name="chat_timer_day">24 часа</string>
+    <string name="chat_timer_week">7 дней</string>
+    <string name="chat_delete_message">Удалить сообщение</string>
+    <string name="chat_delete_for_me">Удалить у меня</string>
+    <string name="chat_delete_for_everyone">Удалить у всех</string>
 </resources>

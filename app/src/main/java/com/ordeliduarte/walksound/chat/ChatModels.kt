@@ -22,7 +22,13 @@ data class ChatSummary(
 }
 
 /** Mensagem como está no servidor (ainda cifrada). */
-class RawMessage(val id: String, val from: String, val tsMs: Long, val box: Map<String, String>)
+class RawMessage(
+    val id: String,
+    val from: String,
+    val tsMs: Long,
+    val box: Map<String, String>,
+    val expireMs: Long
+)
 
 /** O que uma mensagem pode conter (depois de aberta). */
 sealed interface Content {
@@ -32,10 +38,18 @@ sealed interface Content {
     data class CollabCreate(val pid: String, val name: String) : Content
     data class CollabAdd(val pid: String, val track: Track) : Content
     data class Background(val style: String) : Content
+    /** Liga/desliga as mensagens temporárias da conversa (0 = desligadas). */
+    data class Timer(val seconds: Long) : Content
 }
 
 /** Mensagem pronta para a tela. */
-data class UiMessage(val id: String, val fromMe: Boolean, val tsMs: Long, val content: Content?)
+data class UiMessage(
+    val id: String,
+    val fromMe: Boolean,
+    val tsMs: Long,
+    val content: Content?,
+    val temporary: Boolean = false
+)
 
 object ChatCodec {
 
@@ -63,6 +77,7 @@ object ChatCodec {
             is Content.CollabCreate -> o.put("t", "ccreate").put("p", content.pid).put("n", content.name)
             is Content.CollabAdd -> o.put("t", "cadd").put("p", content.pid).put("k", trackJson(content.track))
             is Content.Background -> o.put("t", "bg").put("s", content.style)
+            is Content.Timer -> o.put("t", "timer").put("s", content.seconds)
         }
         return o.toString()
     }
@@ -79,6 +94,7 @@ object ChatCodec {
             "ccreate" -> Content.CollabCreate(o.getString("p"), o.optString("n", ""))
             "cadd" -> Content.CollabAdd(o.getString("p"), trackFrom(o.getJSONObject("k")))
             "bg" -> Content.Background(o.getString("s"))
+            "timer" -> Content.Timer(o.getLong("s"))
             else -> null
         }
     } catch (e: Exception) {

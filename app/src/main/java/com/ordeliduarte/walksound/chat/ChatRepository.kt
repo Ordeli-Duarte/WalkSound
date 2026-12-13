@@ -26,6 +26,7 @@ object ChatRepository {
 
     private const val DOMAIN = "@walksound.app"
     private const val EXPIRE_DAYS = 180L
+    private const val DEFAULT_TTL_MS = EXPIRE_DAYS * 24L * 60 * 60 * 1000
 
     private val publicKeys = ConcurrentHashMap<String, ByteArray>()
 
@@ -285,13 +286,14 @@ object ChatRepository {
             ?.mapNotNull { (k, v) -> if (k is String && v is String) k to v else null }
             ?.toMap() ?: return null
         val ts = doc.getTimestamp("ts", ServerTimestampBehavior.ESTIMATE)?.toDate()?.time ?: System.currentTimeMillis()
-        return RawMessage(doc.id, from, ts, box)
+        val expire = doc.getTimestamp("expireAt")?.toDate()?.time ?: (ts + DEFAULT_TTL_MS)
+        return RawMessage(doc.id, from, ts, box, expire)
     }
 
     // ---------------- Mensagens ----------------
 
     /** Cifra no aparelho (para o destinatário e para você) e envia. */
-    suspend fun send(chatId: String, otherId: String, content: Content) {
+    suspend fun send(chatId: String, otherId: String, content: Content, ttlSeconds: Long = 0L) {
         val me = myId() ?: throw ChatException(ChatError.Generic)
         val myPublic = myPublicKey() ?: throw ChatException(ChatError.Generic)
         ensureSession()
@@ -308,9 +310,19 @@ object ChatRepository {
                 "from" to me,
                 "ts" to FieldValue.serverTimestamp(),
                 "box" to box,
-                "expireAt" to Timestamp(Date(System.currentTimeMillis() + EXPIRE_DAYS * 24L * 60 * 60 * 1000))
+                "expireAt" to Timestamp(
+                    Date(System.currentTimeMillis() + if (ttlSeconds > 0) ttlSeconds * 1000 else DEFAULT_TTL_MS)
+                )
             )
         ).await()
+    }
+
+    /** Mensagem temporária: expira antes do prazo padrão (folga de 1 dia para relógios diferentes). */
+    fun isTemporary(raw: RawMessage): Boolean = raw.expireMs - raw.tsMs < DEFAULT_TTL_MS - 24L * 60 * 60 * 1000
+
+    /** Apaga uma mensagem do servidor, ou seja, para os dois. */
+    suspend fun deleteMessage(chatId: String, messageId: String) {
+        db().collection("chats").document(chatId).collection("messages").document(messageId).delete().await()
     }
 
     /** Abre uma mensagem recebida (ou enviada por você). Devolve null se não for possível. */
