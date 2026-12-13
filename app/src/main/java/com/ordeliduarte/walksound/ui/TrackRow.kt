@@ -1,5 +1,7 @@
 package com.ordeliduarte.walksound.ui
 
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -78,12 +80,16 @@ fun TrackRow(
     downloading: Boolean,
     showDuration: Boolean,
     actions: List<RowAction>,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    /** É a música em reprodução: o nome fica destacado na cor escolhida. */
+    playing: Boolean = false,
+    dragHandle: (@Composable () -> Unit)? = null
 ) {
     var menu by remember { mutableStateOf(false) }
 
     Row(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
             .padding(start = 16.dp, top = 6.dp, bottom = 6.dp, end = 4.dp),
@@ -116,7 +122,9 @@ fun TrackRow(
                     track.title,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    style = MaterialTheme.typography.bodyLarge
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = if (playing) MaterialTheme.colorScheme.primary else Color.Unspecified,
+                    fontWeight = if (playing) FontWeight.Bold else null
                 )
             }
             Text(
@@ -135,6 +143,7 @@ fun TrackRow(
                 color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f)
             )
         }
+        dragHandle?.invoke()
         Box {
             IconButton(onClick = { menu = true }) {
                 Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.menu_more))

@@ -304,4 +304,25 @@
     <string name="chat_delete_message">Eliminar mensaje</string>
     <string name="chat_delete_for_me">Eliminar para mí</string>
     <string name="chat_delete_for_everyone">Eliminar para todos</string>
+    <string name="sort_title">Ordenar</string>
+    <string name="sort_custom">Personalizado (arrastrar)</string>
+    <string name="sort_az">Orden alfabético</string>
+    <string name="sort_newest">Más recientes</string>
+    <string name="sort_oldest">Más antiguas</string>
+    <string name="sort_played">Reproducidas recientemente</string>
+    <string name="sort_drag">Arrastra para reordenar</string>
+    <string name="playlist_search">Buscar en la lista</string>
+    <string name="playlist_add_songs">Añadir canciones descargadas</string>
+    <string name="playlist_add_selected">Añadir</string>
+    <string name="playlist_no_downloads">No quedan canciones descargadas para añadir.</string>
+    <string name="lyrics_expand">Abrir</string>
+    <string name="lyrics_collapse">Minimizar</string>
+    <string name="chat_wall_photo">Elegir una foto del dispositivo</string>
+    <string name="chat_wall_share">Mostrarla también a la otra persona</string>
+    <string name="chat_wall_theirs">Ver la foto que comparta la otra persona</string>
+    <string name="chat_profile_name">Nombre: %1$s</string>
+    <string name="chat_profile_unset">sin definir</string>
+    <string name="source_youtube_hint">La búsqueda muestra solo canciones. Para descargar el audio de un video normal, pega su enlace.</string>
+    <string name="import_not_music">Este enlace no parece ser una canción. Elige la fuente YouTube para usarlo.</string>
+    <string name="playlist_already">Ya está en esta lista</string>
 </resources>

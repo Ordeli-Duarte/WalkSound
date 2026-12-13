@@ -1,5 +1,6 @@
 package com.ordeliduarte.walksound.player
 
+import com.ordeliduarte.walksound.data.containsSong
 import android.app.Application
 import android.content.ComponentName
 import android.net.Uri
@@ -52,6 +53,55 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
 
     // ---- Busca e histórico ----
     var query by mutableStateOf("")
+    private val searchPrefs = app.getSharedPreferences("search", android.content.Context.MODE_PRIVATE)
+    /** Fonte da busca: false = YouTube Music, true = YouTube comum. */
+    var youtubeSource by mutableStateOf(searchPrefs.getBoolean("youtube", false))
+        private set
+    /** Link de vídeo cujo resultado está na tela (fonte YouTube). */
+    private var videoLink by mutableStateOf<String?>(null)
+    private var searchJob: Job? = null
+
+    val showingVideo: Boolean get() = youtubeSource && videoLink == query.trim()
+
+    fun chooseSource(youtube: Boolean) {
+        if (youtube == youtubeSource) return
+        youtubeSource = youtube
+        searchPrefs.edit().putBoolean("youtube", youtube).apply()
+        searchJob?.cancel()
+        importJob?.cancel()
+        searching = false
+        results = emptyList()
+        artists = emptyList()
+        searchError = null
+        videoLink = null
+        importState = ImportState.Idle
+        if (query.isNotBlank() && !isImportLink(query)) search()
+    }
+
+    /** Link de um vídeo só (não é Spotify nem playlist). */
+    private fun isSingleVideo(link: String): Boolean {
+        if (SpotifyImport.isSpotifyLink(link)) return false
+        val list = Regex("[?&]list=([\\w-]+)").find(link)?.groupValues?.get(1)
+        return list == null || list.startsWith("RD")
+    }
+
+    /** Mostra o vídeo do link como resultado, para tocar ou baixar o áudio. */
+    private fun openVideo(link: String) {
+        videoLink = link
+        searching = true
+        searchError = null
+        results = emptyList()
+        artists = emptyList()
+        searchJob = viewModelScope.launch {
+            try {
+                results = listOf(withContext(Dispatchers.IO) { YouTubeSource.linkInfo(link).first })
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+                searchError = R.string.search_failed
+            }
+            searching = false
+        }
+    }
     var results by mutableStateOf<List<Track>>(emptyList())
         private set
     var searching by mutableStateOf(false)
@@ -303,7 +353,15 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
     fun search() {
         val q = query.trim()
         if (q.isEmpty()) return
+        searchJob?.cancel()
+        searching = false
+        videoLink = null
+        val youtube = youtubeSource
         if (isImportLink(q)) {
+            if (youtube && isSingleVideo(q)) {
+                openVideo(q)
+                return
+            }
             importLink(q)
             return
         }
@@ -312,14 +370,16 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         searchHistory = store.searches
         searching = true
         searchError = null
-        viewModelScope.launch {
+        searchJob = viewModelScope.launch {
             try {
                 // Músicas e artistas parecidos, ao mesmo tempo
                 val (songs, similar) = coroutineScope {
-                    val s = async(Dispatchers.IO) { YouTubeSource.search(q) }
+                    val s = async(Dispatchers.IO) {
+                        if (youtube) YouTubeSource.searchVideos(q) else YouTubeSource.search(q)
+                    }
                     val a = async(Dispatchers.IO) {
                         try {
-                            YouTubeSource.searchArtists(q, 5)
+                            if (youtube) emptyList() else YouTubeSource.searchArtists(q, 5)
                         } catch (e: Exception) {
                             emptyList()
                         }
@@ -332,9 +392,8 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
                 searchError = R.string.search_failed
-            } finally {
-                searching = false
             }
+            searching = false
         }
     }
 
@@ -400,6 +459,8 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun addToPlaylist(id: String, track: Track) {
+        // Música que já está na playlist não entra de novo (nem é reenviada ao amigo)
+        if (store.playlists().firstOrNull { it.id == id }?.tracks?.containsSong(track.url) == true) return
         store.addToPlaylist(id, listOf(track))
         refreshPlaylists()
         // Playlist em conjunto: avisa o amigo pelo chat (cifrado)
@@ -419,6 +480,31 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
     fun removeFromPlaylist(id: String, url: String) {
         store.removeFromPlaylist(id, url)
         refreshPlaylists()
+    }
+
+    fun setPlaylistSort(id: String, sort: String) {
+        store.setPlaylistSort(id, sort)
+        refreshPlaylists()
+    }
+
+    fun reorderPlaylist(id: String, urls: List<String>) {
+        store.reorderPlaylist(id, urls)
+        refreshPlaylists()
+    }
+
+    var downloadedSort by mutableStateOf(store.downloadedSort)
+        private set
+    var downloadedOrder by mutableStateOf(store.downloadedOrder)
+        private set
+
+    fun updateDownloadedSort(sort: String) {
+        store.setDownloadedSort(sort)
+        downloadedSort = sort
+    }
+
+    fun reorderDownloaded(urls: List<String>) {
+        store.reorderDownloaded(urls)
+        downloadedOrder = urls
     }
 
     /** Salva uma lista de músicas (por exemplo, um álbum) como playlist. */
@@ -492,7 +578,9 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
             return ImportState.Done(playlist.name, tracks.size, 0)
         }
 
-        val track = withContext(Dispatchers.IO) { YouTubeSource.trackFromLink(link) }
+        val (track, isMusic) = withContext(Dispatchers.IO) { YouTubeSource.linkInfo(link) }
+        // Vídeo comum só entra escolhendo a fonte YouTube
+        if (!isMusic) return ImportState.Failed(R.string.import_not_music)
         val name = getApplication<Application>().getString(R.string.imported_songs)
         val existing = store.playlists().firstOrNull { it.name == name }
         if (existing != null) store.addToPlaylist(existing.id, listOf(track)) else store.createPlaylist(name, listOf(track))

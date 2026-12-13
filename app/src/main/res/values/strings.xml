@@ -304,4 +304,25 @@
     <string name="chat_delete_message">Delete message</string>
     <string name="chat_delete_for_me">Delete for me</string>
     <string name="chat_delete_for_everyone">Delete for everyone</string>
+    <string name="sort_title">Sort</string>
+    <string name="sort_custom">Custom (drag)</string>
+    <string name="sort_az">Alphabetical</string>
+    <string name="sort_newest">Newest first</string>
+    <string name="sort_oldest">Oldest first</string>
+    <string name="sort_played">Recently played</string>
+    <string name="sort_drag">Drag to reorder</string>
+    <string name="playlist_search">Search in playlist</string>
+    <string name="playlist_add_songs">Add downloaded songs</string>
+    <string name="playlist_add_selected">Add</string>
+    <string name="playlist_no_downloads">No downloaded songs left to add.</string>
+    <string name="lyrics_expand">Open</string>
+    <string name="lyrics_collapse">Minimize</string>
+    <string name="chat_wall_photo">Choose a photo from your device</string>
+    <string name="chat_wall_share">Show it to the other person too</string>
+    <string name="chat_wall_theirs">Show the photo the other person shares</string>
+    <string name="chat_profile_name">Name: %1$s</string>
+    <string name="chat_profile_unset">not set</string>
+    <string name="source_youtube_hint">Text search shows only songs. To download the audio of a regular video, paste its link.</string>
+    <string name="import_not_music">This link doesn’t look like a song. Choose the YouTube source to use it.</string>
+    <string name="playlist_already">Already in this playlist</string>
 </resources>

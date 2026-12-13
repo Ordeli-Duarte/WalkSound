@@ -303,4 +303,25 @@
     <string name="chat_delete_message">Nachricht löschen</string>
     <string name="chat_delete_for_me">Für mich löschen</string>
     <string name="chat_delete_for_everyone">Für alle löschen</string>
+    <string name="sort_title">Sortieren</string>
+    <string name="sort_custom">Eigene Reihenfolge (ziehen)</string>
+    <string name="sort_az">Alphabetisch</string>
+    <string name="sort_newest">Neueste zuerst</string>
+    <string name="sort_oldest">Älteste zuerst</string>
+    <string name="sort_played">Zuletzt gehört</string>
+    <string name="sort_drag">Zum Sortieren ziehen</string>
+    <string name="playlist_search">In Playlist suchen</string>
+    <string name="playlist_add_songs">Heruntergeladene Titel hinzufügen</string>
+    <string name="playlist_add_selected">Hinzufügen</string>
+    <string name="playlist_no_downloads">Keine heruntergeladenen Titel zum Hinzufügen.</string>
+    <string name="lyrics_expand">Öffnen</string>
+    <string name="lyrics_collapse">Minimieren</string>
+    <string name="chat_wall_photo">Foto vom Gerät wählen</string>
+    <string name="chat_wall_share">Auch der anderen Person zeigen</string>
+    <string name="chat_wall_theirs">Von der anderen Person geteiltes Foto anzeigen</string>
+    <string name="chat_profile_name">Name: %1$s</string>
+    <string name="chat_profile_unset">nicht festgelegt</string>
+    <string name="source_youtube_hint">Die Suche zeigt nur Musik. Um den Ton eines normalen Videos herunterzuladen, füge den Link ein.</string>
+    <string name="import_not_music">Dieser Link scheint kein Musiktitel zu sein. Wähle YouTube als Quelle, um ihn zu nutzen.</string>
+    <string name="playlist_already">Bereits in dieser Playlist</string>
 </resources>

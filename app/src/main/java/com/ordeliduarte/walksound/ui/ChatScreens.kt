@@ -1,5 +1,13 @@
 package com.ordeliduarte.walksound.ui
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.Dp
+import coil.request.CachePolicy
+import coil.request.ImageRequest
+import java.io.File
 import android.content.Intent
 import android.widget.Toast
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -316,7 +324,7 @@ private fun ChatList(chat: ChatViewModel, onOpenChat: (ChatSummary) -> Unit) {
         }
 
         items(chat.chats, key = { it.chatId }) { item ->
-            val name = chat.nicknames[item.otherId] ?: Crypto.formatId(item.otherId)
+            val name = chat.displayName(item.otherId)
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -324,10 +332,7 @@ private fun ChatList(chat: ChatViewModel, onOpenChat: (ChatSummary) -> Unit) {
                     .padding(horizontal = 16.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Box(
-                    modifier = Modifier.size(48.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant),
-                    contentAlignment = Alignment.Center
-                ) { Icon(Icons.Default.Person, contentDescription = null) }
+                PeerAvatar(chat, item.otherId, 48.dp)
                 Spacer(Modifier.width(14.dp))
                 Column(Modifier.weight(1f)) {
                     Text(name, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -408,7 +413,7 @@ fun ChatScreen(chat: ChatViewModel, vm: PlayerViewModel, summary: ChatSummary, o
 
     val current = chat.current ?: summary
     val me = chat.myId.orEmpty()
-    val name = chat.nicknames[current.otherId] ?: Crypto.formatId(current.otherId)
+    val name = chat.displayName(current.otherId)
     val incomingRequest = current.isPending && current.requester != me
     val waiting = current.isPending && current.requester == me
 
@@ -424,11 +429,26 @@ fun ChatScreen(chat: ChatViewModel, vm: PlayerViewModel, summary: ChatSummary, o
     var text by remember { mutableStateOf("") }
     var timerDialog by remember { mutableStateOf(false) }
     var selected by remember { mutableStateOf<UiMessage?>(null) }
+    var profileDialog by remember { mutableStateOf(false) }
+    var sharePhoto by remember { mutableStateOf(false) }
+    val photoPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) chat.setWallpaperPhoto(uri, sharePhoto)
+    }
 
+    val wallpaper = chat.wallpaperFile(current.chatId)
+    Box(Modifier.fillMaxSize()) {
+    if (wallpaper != null) {
+        LocalPhoto(wallpaper, chat.mediaVersion, Modifier.matchParentSize())
+        // Escurece um pouco para as mensagens continuarem legíveis
+        Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = 0.2f)))
+    }
     Column(
         Modifier
             .fillMaxSize()
-            .chatBackground(chat.backgrounds[current.chatId], MaterialTheme.colorScheme.background)
+            .then(
+                if (wallpaper == null) Modifier.chatBackground(chat.backgrounds[current.chatId], MaterialTheme.colorScheme.background)
+                else Modifier
+            )
             .imePadding()
     ) {
         // Barra de cima
@@ -437,6 +457,8 @@ fun ChatScreen(chat: ChatViewModel, vm: PlayerViewModel, summary: ChatSummary, o
                 IconButton(onClick = onBack) {
                     Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
                 }
+                PeerAvatar(chat, current.otherId, 36.dp, Modifier.clickable { profileDialog = true })
+                Spacer(Modifier.width(10.dp))
                 Text(name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Box {
                     IconButton(onClick = { menu = true }) {
@@ -533,7 +555,12 @@ fun ChatScreen(chat: ChatViewModel, vm: PlayerViewModel, summary: ChatSummary, o
         }
     }
 
+    }
+
     // ---------- Diálogos ----------
+    if (profileDialog) {
+        ProfileDialog(chat, current.otherId) { profileDialog = false }
+    }
     selected?.let { message ->
         DeleteMessageDialog(
             fromMe = message.fromMe,
@@ -610,7 +637,15 @@ fun ChatScreen(chat: ChatViewModel, vm: PlayerViewModel, summary: ChatSummary, o
     }
     if (backgroundDialog) {
         BackgroundDialog(
-            selected = chat.backgrounds[current.chatId],
+            selected = if (wallpaper == null) chat.backgrounds[current.chatId] else null,
+            showTheirs = chat.showsTheirWallpaper(current.chatId),
+            onShowTheirs = { chat.setShowTheirWallpaper(current.chatId, it) },
+            canShare = !current.isPending,
+            onPickPhoto = { share ->
+                sharePhoto = share
+                backgroundDialog = false
+                photoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+            },
             onPick = {
                 chat.setBackground(it)
                 backgroundDialog = false
@@ -668,6 +703,8 @@ private fun MessageItem(message: UiMessage, vm: PlayerViewModel, onLongPress: ()
             SystemLine(stringResource(R.string.chat_collab_added, playlistName, content.track.title))
         }
         is Content.Background -> SystemLine(stringResource(R.string.chat_bg_changed))
+        // Não aparecem na conversa (o ViewModel já filtra)
+        is Content.Profile, is Content.Wallpaper -> Unit
         is Content.Timer -> SystemLine(
             if (content.seconds > 0) stringResource(R.string.chat_temporary_on, timerLabel(content.seconds))
             else stringResource(R.string.chat_temporary_off)
@@ -726,7 +763,13 @@ private fun SongCard(track: Track, vm: PlayerViewModel) {
         )
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Text(track.title, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(
+                track.title,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                color = if (track.url == vm.currentId) MaterialTheme.colorScheme.primary else Color.Unspecified
+            )
             Text(track.artist.removeSuffix(" - Topic"), style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
@@ -876,13 +919,36 @@ private fun PickRow(title: String, subtitle: String, tag: String?, onClick: () -
 }
 
 @Composable
-private fun BackgroundDialog(selected: String?, onPick: (String) -> Unit, onDismiss: () -> Unit) {
-    val current = chatBgFor(selected)
+private fun BackgroundDialog(
+    selected: String?,
+    showTheirs: Boolean,
+    onShowTheirs: (Boolean) -> Unit,
+    canShare: Boolean,
+    onPickPhoto: (share: Boolean) -> Unit,
+    onPick: (String) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val current = selected?.let { chatBgFor(it) }
+    var share by remember { mutableStateOf(false) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.chat_background)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
+                TextButton(onClick = { onPickPhoto(share && canShare) }) {
+                    Text(stringResource(R.string.chat_wall_photo))
+                }
+                if (canShare) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(checked = share, onCheckedChange = { share = it })
+                        Text(stringResource(R.string.chat_wall_share), style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(checked = showTheirs, onCheckedChange = onShowTheirs)
+                    Text(stringResource(R.string.chat_wall_theirs), style = MaterialTheme.typography.bodySmall)
+                }
+                Spacer(Modifier.height(8.dp))
                 ChatBg.entries.chunked(2).forEach { row ->
                     Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         row.forEach { bg ->
@@ -908,6 +974,53 @@ private fun BackgroundDialog(selected: String?, onPick: (String) -> Unit, onDism
                         if (row.size == 1) Spacer(Modifier.weight(1f))
                     }
                 }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.player_close)) } }
+    )
+}
+
+// ======================= Fotos e perfil =======================
+
+@Composable
+private fun LocalPhoto(file: File, version: Int, modifier: Modifier) {
+    val context = LocalContext.current
+    val request = remember(file.path, version) {
+        ImageRequest.Builder(context)
+            .data(file)
+            .memoryCacheKey("${file.name}_${version}_${file.lastModified()}")
+            .diskCachePolicy(CachePolicy.DISABLED)
+            .build()
+    }
+    AsyncImage(model = request, contentDescription = null, contentScale = ContentScale.Crop, modifier = modifier)
+}
+
+@Composable
+private fun PeerAvatar(chat: ChatViewModel, otherId: String, size: Dp, modifier: Modifier = Modifier) {
+    val file = chat.peerPhotoFile(otherId)
+    Box(
+        modifier = modifier.size(size).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant),
+        contentAlignment = Alignment.Center
+    ) {
+        if (file != null) LocalPhoto(file, chat.mediaVersion, Modifier.fillMaxSize())
+        else Icon(Icons.Default.Person, contentDescription = null)
+    }
+}
+
+/** Perfil do amigo: foto, apelido, nome e ID. */
+@Composable
+private fun ProfileDialog(chat: ChatViewModel, otherId: String, onDismiss: () -> Unit) {
+    val unset = stringResource(R.string.chat_profile_unset)
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.settings_profile)) },
+        text = {
+            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                PeerAvatar(chat, otherId, 160.dp)
+                Spacer(Modifier.height(16.dp))
+                Text(stringResource(R.string.chat_nickname) + ": " + (chat.nicknames[otherId] ?: unset))
+                Text(stringResource(R.string.chat_profile_name, chat.peerNames[otherId] ?: unset))
+                Text("ID: " + Crypto.formatId(otherId), fontFamily = FontFamily.Monospace)
             }
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.player_close)) } }

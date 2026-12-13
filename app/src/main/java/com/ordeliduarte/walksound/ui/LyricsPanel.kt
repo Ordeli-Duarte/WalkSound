@@ -1,5 +1,18 @@
 package com.ordeliduarte.walksound.ui
 
+import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.gestures.animateScrollBy
+import androidx.compose.foundation.layout.Row
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.text.style.TextOverflow
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -24,12 +37,19 @@ import com.ordeliduarte.walksound.R
 import com.ordeliduarte.walksound.player.PlayerViewModel
 
 /**
- * Letra da música, num cartão embaixo do player (como no Spotify): você rola a tela para lê-la.
- * Quando é sincronizada, a linha atual fica destacada e tocar numa linha pula para ela.
+ * Letra da música, num cartão embaixo do player (como no Spotify). Começa pequeno, mostrando
+ * o trecho atual; ao tocar, abre inteiro e a tela acompanha a linha destacada, centralizando-a.
+ * Na letra aberta, tocar numa linha pula para ela.
  * O botão no fim salva a letra como arquivo .txt, numa pasta que você escolher.
  */
 @Composable
-fun LyricsCard(vm: PlayerViewModel, modifier: Modifier = Modifier) {
+fun LyricsCard(
+    vm: PlayerViewModel,
+    expanded: Boolean,
+    onExpandedChange: (Boolean) -> Unit,
+    scrollState: ScrollState,
+    modifier: Modifier = Modifier
+) {
     val lyrics = vm.lyrics
     val dim = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f)
     val context = LocalContext.current
@@ -56,42 +76,78 @@ fun LyricsCard(vm: PlayerViewModel, modifier: Modifier = Modifier) {
         }
     }
 
+    val synced = lyrics?.synced.orEmpty()
+    val currentLine = synced.indexOfLast { it.timeMs <= vm.positionMs }
+    val lines = remember(lyrics) { HashMap<Int, LayoutCoordinates>() }
+    val screenHeight = LocalView.current.height
+
+    // Só com a letra aberta: a cada linha nova, leva a linha atual para o meio da tela
+    LaunchedEffect(expanded, currentLine, lyrics) {
+        if (!expanded || synced.isEmpty()) return@LaunchedEffect
+        withFrameNanos { }
+        val line = lines[currentLine.coerceAtLeast(0)] ?: return@LaunchedEffect
+        if (line.isAttached) {
+            val center = line.positionInRoot().y + line.size.height / 2f
+            scrollState.animateScrollBy(center - screenHeight / 2f)
+        }
+    }
+
     Surface(
-        modifier = modifier,
+        modifier = if (!expanded && lyrics != null) {
+            modifier.clip(RoundedCornerShape(20.dp)).clickable { onExpandedChange(true) }
+        } else modifier,
         shape = RoundedCornerShape(20.dp),
         color = MaterialTheme.colorScheme.surfaceContainer
     ) {
         Column(Modifier.fillMaxWidth().padding(20.dp)) {
-            Text(
-                stringResource(R.string.player_lyrics),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold
-            )
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    stringResource(R.string.player_lyrics),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.weight(1f)
+                )
+                if (lyrics != null) {
+                    TextButton(onClick = { onExpandedChange(!expanded) }) {
+                        Text(stringResource(if (expanded) R.string.lyrics_collapse else R.string.lyrics_expand))
+                    }
+                }
+            }
             Spacer(Modifier.height(12.dp))
 
             when {
                 vm.lyricsLoading -> Text(stringResource(R.string.lyrics_loading), color = dim)
                 lyrics == null -> Text(stringResource(R.string.lyrics_none), color = dim)
-                lyrics.synced.isNotEmpty() -> {
-                    val position = vm.positionMs
-                    val current = lyrics.synced.indexOfLast { it.timeMs <= position }
-                    lyrics.synced.forEachIndexed { index, line ->
+                synced.isNotEmpty() -> {
+                    // Fechada: só um trecho em volta da linha atual
+                    val first = (currentLine - 1).coerceIn(0, maxOf(synced.size - 4, 0))
+                    val range = if (expanded) synced.indices else first until minOf(first + 4, synced.size)
+                    for (index in range) {
+                        val line = synced[index]
                         Text(
                             text = line.text.ifBlank { "♪" },
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold,
-                            color = if (index == current) MaterialTheme.colorScheme.primary else dim,
+                            color = if (index == currentLine) MaterialTheme.colorScheme.primary else dim,
+                            maxLines = if (expanded) Int.MAX_VALUE else 1,
+                            overflow = TextOverflow.Ellipsis,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clickable { vm.seekTo(line.timeMs) }
+                                .onGloballyPositioned { lines[index] = it }
+                                .then(if (expanded) Modifier.clickable { vm.seekTo(line.timeMs) } else Modifier)
                                 .padding(vertical = 6.dp)
                         )
                     }
                 }
-                else -> Text(lyrics.plain.orEmpty(), style = MaterialTheme.typography.bodyLarge)
+                else -> Text(
+                    lyrics.plain.orEmpty(),
+                    style = MaterialTheme.typography.bodyLarge,
+                    maxLines = if (expanded) Int.MAX_VALUE else 5,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
 
-            if (lyrics != null) {
+            if (lyrics != null && expanded) {
                 Spacer(Modifier.height(8.dp))
                 TextButton(onClick = {
                     val artist = vm.artist.removeSuffix(" - Topic")

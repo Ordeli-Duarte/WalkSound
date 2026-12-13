@@ -1,5 +1,8 @@
 package com.ordeliduarte.walksound.ui
 
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material3.MaterialTheme
+import com.ordeliduarte.walksound.data.containsSong
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -102,16 +105,31 @@ fun AddToPlaylistDialog(vm: PlayerViewModel, track: Track?, onDismiss: () -> Uni
                 }
                 LazyColumn(Modifier.heightIn(max = 280.dp)) {
                     items(vm.playlists) { playlist ->
-                        Text(
-                            playlist.name,
+                        val added = playlist.tracks.containsSong(track.url)
+                        Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clickable {
+                                .clickable(enabled = !added) {
                                     vm.addToPlaylist(playlist.id, track)
                                     onDismiss()
                                 }
-                                .padding(vertical = 12.dp)
-                        )
+                                .padding(vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                playlist.name,
+                                modifier = Modifier.weight(1f),
+                                color = if (added) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
+                                else MaterialTheme.colorScheme.onSurface
+                            )
+                            if (added) {
+                                Icon(
+                                    Icons.Default.Check,
+                                    contentDescription = stringResource(R.string.playlist_already),
+                                    tint = MaterialTheme.colorScheme.primary
+                                )
+                            }
+                        }
                     }
                 }
             }

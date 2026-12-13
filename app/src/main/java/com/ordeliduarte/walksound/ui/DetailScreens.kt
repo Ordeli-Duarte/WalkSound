@@ -1,5 +1,8 @@
 package com.ordeliduarte.walksound.ui
 
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.zIndex
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -128,6 +131,12 @@ private fun Centered(content: @Composable () -> Unit) {
     Box(Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) { content() }
 }
 
+/** A música sendo arrastada acompanha o dedo, por cima das outras. */
+private fun draggedModifier(state: ReorderState, url: String): Modifier =
+    if (state.draggingUrl == url) {
+        Modifier.zIndex(1f).graphicsLayer { translationY = state.offset }
+    } else Modifier
+
 // ---------- Playlist ----------
 
 @Composable
@@ -141,7 +150,16 @@ fun PlaylistPage(vm: PlayerViewModel, id: String, onBack: () -> Unit) {
     var renaming by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
     var addTarget by remember { mutableStateOf<Track?>(null) }
-    val tracks = playlist.tracks
+    var query by remember { mutableStateOf("") }
+    var adding by remember { mutableStateOf(false) }
+    val sort = PlaylistSort.from(playlist.sort)
+    val tracks = remember(playlist.tracks, sort, vm.plays) {
+        sortTracks(playlist.tracks, sort, playlist.addedAt, vm.plays.associate { it.url to it.lastPlayed })
+    }
+    val canDrag = sort == PlaylistSort.Custom && query.isBlank()
+    val reorder = rememberReorderState(tracks)
+    val shown = if (canDrag) reorder.order else tracks.matching(query)
+    val listState = rememberLazyListState()
     val removeLabel = stringResource(R.string.playlist_remove)
 
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
@@ -169,7 +187,7 @@ fun PlaylistPage(vm: PlayerViewModel, id: String, onBack: () -> Unit) {
             }
         }
 
-        LazyColumn(Modifier.fillMaxSize()) {
+        LazyColumn(Modifier.fillMaxSize(), state = listState) {
             item {
                 Column(Modifier.padding(horizontal = 16.dp)) {
                     Text(playlist.name, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
@@ -180,7 +198,16 @@ fun PlaylistPage(vm: PlayerViewModel, id: String, onBack: () -> Unit) {
                     )
                 }
             }
-            item { HeaderActions(vm, tracks) }
+            item {
+                HeaderActions(vm, shown) {
+                    FilledTonalIconButton(onClick = { adding = true }) {
+                        Icon(Icons.Default.Add, contentDescription = stringResource(R.string.playlist_add_songs))
+                    }
+                }
+            }
+            item {
+                PlaylistToolbar(query, { query = it }, sort) { vm.setPlaylistSort(id, it.key) }
+            }
             if (tracks.isEmpty()) {
                 item {
                     Text(
@@ -190,7 +217,7 @@ fun PlaylistPage(vm: PlayerViewModel, id: String, onBack: () -> Unit) {
                     )
                 }
             }
-            itemsIndexed(tracks, key = { _, t -> t.url }) { index, track ->
+            itemsIndexed(shown, key = { _, t -> t.url }) { index, track ->
                 TrackRow(
                     track = track,
                     downloaded = track.url in vm.downloadedUrls,
@@ -200,13 +227,29 @@ fun PlaylistPage(vm: PlayerViewModel, id: String, onBack: () -> Unit) {
                         vm, track, onAddToPlaylist = { addTarget = it },
                         extra = listOf(RowAction(removeLabel) { vm.removeFromPlaylist(id, track.url) })
                     ),
-                    onClick = { vm.playTracks(tracks, index) }
+                    onClick = { vm.playTracks(shown, index) },
+                    modifier = draggedModifier(reorder, track.url),
+                    playing = track.url == vm.currentId,
+                    dragHandle = if (canDrag) {
+                        { DragHandle(track.url, reorder, listState) { vm.reorderPlaylist(id, it) } }
+                    } else null
                 )
             }
         }
     }
 
     AddToPlaylistDialog(vm, addTarget) { addTarget = null }
+    if (adding) {
+        AddDownloadedDialog(
+            vm = vm,
+            existing = playlist.tracks,
+            onAdd = { chosen ->
+                chosen.forEach { vm.addToPlaylist(id, it) }
+                adding = false
+            },
+            onDismiss = { adding = false }
+        )
+    }
 
     if (renaming) {
         NameDialog(
@@ -243,14 +286,24 @@ fun PlaylistPage(vm: PlayerViewModel, id: String, onBack: () -> Unit) {
 
 @Composable
 fun DownloadedPage(vm: PlayerViewModel, onBack: () -> Unit) {
-    val tracks = remember(vm.downloads) {
-        vm.downloads.filter { it.isDone }.sortedByDescending { it.addedAt }.map { it.toTrack() }
+    var query by remember { mutableStateOf("") }
+    val sort = PlaylistSort.from(vm.downloadedSort)
+    val tracks = remember(vm.downloads, sort, vm.downloadedOrder, vm.plays) {
+        val done = vm.downloads.filter { it.isDone }.sortedByDescending { it.addedAt }
+        val position = vm.downloadedOrder.withIndex().associate { it.value to it.index }
+        // Na ordem personalizada, músicas recém-baixadas entram no começo
+        val base = done.map { it.toTrack() }.sortedBy { position[it.url] ?: -1 }
+        sortTracks(base, sort, done.associate { it.url to it.addedAt }, vm.plays.associate { it.url to it.lastPlayed })
     }
+    val canDrag = sort == PlaylistSort.Custom && query.isBlank()
+    val reorder = rememberReorderState(tracks)
+    val shown = if (canDrag) reorder.order else tracks.matching(query)
+    val listState = rememberLazyListState()
     var addTarget by remember { mutableStateOf<Track?>(null) }
 
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         DetailTopBar(onBack)
-        LazyColumn(Modifier.fillMaxSize()) {
+        LazyColumn(Modifier.fillMaxSize(), state = listState) {
             item {
                 Column(Modifier.padding(horizontal = 16.dp)) {
                     Text(
@@ -265,7 +318,10 @@ fun DownloadedPage(vm: PlayerViewModel, onBack: () -> Unit) {
                     )
                 }
             }
-            item { HeaderActions(vm, tracks) }
+            item { HeaderActions(vm, shown) }
+            item {
+                PlaylistToolbar(query, { query = it }, sort) { vm.updateDownloadedSort(it.key) }
+            }
             if (tracks.isEmpty()) {
                 item {
                     Text(
@@ -275,14 +331,19 @@ fun DownloadedPage(vm: PlayerViewModel, onBack: () -> Unit) {
                     )
                 }
             }
-            itemsIndexed(tracks, key = { _, t -> t.url }) { index, track ->
+            itemsIndexed(shown, key = { _, t -> t.url }) { index, track ->
                 TrackRow(
                     track = track,
                     downloaded = true,
                     downloading = false,
                     showDuration = false,
                     actions = trackActions(vm, track, onAddToPlaylist = { addTarget = it }),
-                    onClick = { vm.playTracks(tracks, index) }
+                    onClick = { vm.playTracks(shown, index) },
+                    modifier = draggedModifier(reorder, track.url),
+                    playing = track.url == vm.currentId,
+                    dragHandle = if (canDrag) {
+                        { DragHandle(track.url, reorder, listState) { vm.reorderDownloaded(it) } }
+                    } else null
                 )
             }
         }
@@ -361,7 +422,8 @@ fun ArtistPage(
                                 downloading = track.url in vm.downloading,
                                 showDuration = true,
                                 actions = trackActions(vm, track, onAddToPlaylist = { addTarget = it }),
-                                onClick = { vm.playTracks(data.songs, index) }
+                                onClick = { vm.playTracks(data.songs, index) },
+                                playing = track.url == vm.currentId
                             )
                         }
                         if (!showAll && data.songs.size > 8) {
@@ -486,7 +548,8 @@ fun AlbumPage(vm: PlayerViewModel, album: AlbumItem, onBack: () -> Unit) {
                             downloading = track.url in vm.downloading,
                             showDuration = true,
                             actions = trackActions(vm, track, onAddToPlaylist = { addTarget = it }),
-                            onClick = { vm.playTracks(tracks, index) }
+                            onClick = { vm.playTracks(tracks, index) },
+                            playing = track.url == vm.currentId
                         )
                     }
                 }

@@ -1,5 +1,6 @@
 package com.ordeliduarte.walksound.ui
 
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -95,7 +96,7 @@ fun HomeScreen(vm: PlayerViewModel, settings: SettingsViewModel, onOpenSettings:
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 pair.forEachIndexed { i, track ->
-                    QuickTile(track, track.url in vm.downloadedUrls, Modifier.weight(1f)) { vm.playTracks(tiles, rowIndex * 2 + i) }
+                    QuickTile(track, track.url in vm.downloadedUrls, track.url == vm.currentId, Modifier.weight(1f)) { vm.playTracks(tiles, rowIndex * 2 + i) }
                 }
                 if (pair.size == 1) Spacer(Modifier.weight(1f))
             }
@@ -146,7 +147,7 @@ fun HomeScreen(vm: PlayerViewModel, settings: SettingsViewModel, onOpenSettings:
 }
 
 @Composable
-private fun QuickTile(track: Track, downloaded: Boolean, modifier: Modifier, onClick: () -> Unit) {
+private fun QuickTile(track: Track, downloaded: Boolean, playing: Boolean, modifier: Modifier, onClick: () -> Unit) {
     Row(
         modifier = modifier
             .height(56.dp)
@@ -166,6 +167,7 @@ private fun QuickTile(track: Track, downloaded: Boolean, modifier: Modifier, onC
             overflow = TextOverflow.Ellipsis,
             style = MaterialTheme.typography.labelLarge,
             fontWeight = FontWeight.SemiBold,
+            color = if (playing) MaterialTheme.colorScheme.primary else Color.Unspecified,
             modifier = Modifier.padding(horizontal = 10.dp)
         )
     }
@@ -200,7 +202,13 @@ private fun TrackCards(tracks: List<Track>, vm: PlayerViewModel) {
                         OfflineDot()
                         Spacer(Modifier.width(6.dp))
                     }
-                    Text(track.title, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Medium)
+                    Text(
+                        track.title,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        fontWeight = FontWeight.Medium,
+                        color = if (track.url == vm.currentId) MaterialTheme.colorScheme.primary else Color.Unspecified
+                    )
                 }
                 Text(
                     track.artist,

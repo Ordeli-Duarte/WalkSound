@@ -40,6 +40,10 @@ sealed interface Content {
     data class Background(val style: String) : Content
     /** Liga/desliga as mensagens temporárias da conversa (0 = desligadas). */
     data class Timer(val seconds: Long) : Content
+    /** Nome e foto do perfil (foto em Base64; vazia = sem foto). */
+    data class Profile(val name: String, val photo: String) : Content
+    /** Foto de fundo que a pessoa escolheu mostrar também para o amigo. */
+    data class Wallpaper(val photo: String) : Content
 }
 
 /** Mensagem pronta para a tela. */
@@ -78,6 +82,8 @@ object ChatCodec {
             is Content.CollabAdd -> o.put("t", "cadd").put("p", content.pid).put("k", trackJson(content.track))
             is Content.Background -> o.put("t", "bg").put("s", content.style)
             is Content.Timer -> o.put("t", "timer").put("s", content.seconds)
+            is Content.Profile -> o.put("t", "profile").put("n", content.name).put("p", content.photo)
+            is Content.Wallpaper -> o.put("t", "wall").put("p", content.photo)
         }
         return o.toString()
     }
@@ -95,6 +101,8 @@ object ChatCodec {
             "cadd" -> Content.CollabAdd(o.getString("p"), trackFrom(o.getJSONObject("k")))
             "bg" -> Content.Background(o.getString("s"))
             "timer" -> Content.Timer(o.getLong("s"))
+            "profile" -> Content.Profile(o.getString("n").take(40), o.getString("p"))
+            "wall" -> Content.Wallpaper(o.getString("p"))
             else -> null
         }
     } catch (e: Exception) {

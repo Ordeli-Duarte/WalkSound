@@ -304,4 +304,25 @@
     <string name="chat_delete_message">Supprimer le message</string>
     <string name="chat_delete_for_me">Supprimer pour moi</string>
     <string name="chat_delete_for_everyone">Supprimer pour tous</string>
+    <string name="sort_title">Trier</string>
+    <string name="sort_custom">Personnalisé (glisser)</string>
+    <string name="sort_az">Ordre alphabétique</string>
+    <string name="sort_newest">Plus récents</string>
+    <string name="sort_oldest">Plus anciens</string>
+    <string name="sort_played">Écoutés récemment</string>
+    <string name="sort_drag">Glisser pour réorganiser</string>
+    <string name="playlist_search">Rechercher dans la playlist</string>
+    <string name="playlist_add_songs">Ajouter des titres téléchargés</string>
+    <string name="playlist_add_selected">Ajouter</string>
+    <string name="playlist_no_downloads">Aucun titre téléchargé à ajouter.</string>
+    <string name="lyrics_expand">Ouvrir</string>
+    <string name="lyrics_collapse">Réduire</string>
+    <string name="chat_wall_photo">Choisir une photo de l’appareil</string>
+    <string name="chat_wall_share">La montrer aussi à l’autre personne</string>
+    <string name="chat_wall_theirs">Voir la photo partagée par l’autre personne</string>
+    <string name="chat_profile_name">Nom : %1$s</string>
+    <string name="chat_profile_unset">non défini</string>
+    <string name="source_youtube_hint">La recherche n’affiche que des chansons. Pour télécharger l’audio d’une vidéo ordinaire, collez son lien.</string>
+    <string name="import_not_music">Ce lien ne semble pas être une chanson. Choisissez la source YouTube pour l’utiliser.</string>
+    <string name="playlist_already">Déjà dans cette playlist</string>
 </resources>

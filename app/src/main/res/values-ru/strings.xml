@@ -305,4 +305,25 @@
     <string name="chat_delete_message">Удалить сообщение</string>
     <string name="chat_delete_for_me">Удалить у меня</string>
     <string name="chat_delete_for_everyone">Удалить у всех</string>
+    <string name="sort_title">Сортировка</string>
+    <string name="sort_custom">Свой порядок (перетаскивание)</string>
+    <string name="sort_az">По алфавиту</string>
+    <string name="sort_newest">Сначала новые</string>
+    <string name="sort_oldest">Сначала старые</string>
+    <string name="sort_played">Недавно прослушанные</string>
+    <string name="sort_drag">Перетащите, чтобы изменить порядок</string>
+    <string name="playlist_search">Поиск в плейлисте</string>
+    <string name="playlist_add_songs">Добавить скачанные песни</string>
+    <string name="playlist_add_selected">Добавить</string>
+    <string name="playlist_no_downloads">Нет скачанных песен для добавления.</string>
+    <string name="lyrics_expand">Открыть</string>
+    <string name="lyrics_collapse">Свернуть</string>
+    <string name="chat_wall_photo">Выбрать фото на устройстве</string>
+    <string name="chat_wall_share">Показать и собеседнику</string>
+    <string name="chat_wall_theirs">Показывать фото, которым делится собеседник</string>
+    <string name="chat_profile_name">Имя: %1$s</string>
+    <string name="chat_profile_unset">не задано</string>
+    <string name="source_youtube_hint">Поиск показывает только музыку. Чтобы скачать звук обычного видео, вставьте ссылку на него.</string>
+    <string name="import_not_music">Эта ссылка не похожа на песню. Выберите источник YouTube, чтобы использовать её.</string>
+    <string name="playlist_already">Уже в этом плейлисте</string>
 </resources>

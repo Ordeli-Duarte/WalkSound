@@ -131,7 +131,8 @@ fun DownloadsPage(vm: PlayerViewModel, onBack: () -> Unit) {
                         title = item.title,
                         subtitle = item.artist,
                         busy = item.url in vm.downloading,
-                        action = stringResource(R.string.dl_retry)
+                        action = stringResource(R.string.dl_retry),
+                        playing = item.url == vm.currentId
                     ) { vm.download(item.toTrack()) }
                 }
             }
@@ -151,7 +152,8 @@ fun DownloadsPage(vm: PlayerViewModel, onBack: () -> Unit) {
                         title = stat.title,
                         subtitle = stat.artist,
                         busy = stat.url in vm.downloading,
-                        action = stringResource(R.string.menu_download)
+                        action = stringResource(R.string.menu_download),
+                        playing = stat.url == vm.currentId
                     ) { vm.download(stat.toTrack()) }
                 }
             }
@@ -249,6 +251,7 @@ private fun SongLine(
     subtitle: String,
     busy: Boolean,
     action: String,
+    playing: Boolean,
     onAction: () -> Unit
 ) {
     Row(
@@ -267,7 +270,12 @@ private fun SongLine(
         )
         Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f)) {
-            Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                title,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                color = if (playing) MaterialTheme.colorScheme.primary else Color.Unspecified
+            )
             Text(
                 subtitle,
                 maxLines = 1,

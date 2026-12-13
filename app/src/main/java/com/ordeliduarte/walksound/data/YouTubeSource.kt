@@ -68,6 +68,43 @@ object YouTubeSource {
         return info.relatedItems.filterIsInstance<StreamInfoItem>().map { it.toTrack() }
     }
 
+    /**
+     * Busca no YouTube comum, mostrando só o que parece música. O YouTube não informa a
+     * categoria nos resultados, então a escolha é pelo título, canal e duração.
+     */
+    fun searchVideos(query: String): List<Track> {
+        ensureInit()
+        val info = SearchInfo.getInfo(ServiceList.YouTube, handler(query, YoutubeSearchQueryHandlerFactory.VIDEOS))
+        return info.relatedItems.filterIsInstance<StreamInfoItem>().map { it.toTrack() }.filter { looksLikeMusic(it) }
+    }
+
+    private val musicWords = Regex(
+        "official|oficial|\\baudio\\b|áudio|music video|videoclipe|\\bclipe\\b|lyric|\\bletra\\b|visualizer|\\bfeat\\b|\\bft\\.|remix|ao vivo|\\blive\\b|acústico|acoustic|cover",
+        RegexOption.IGNORE_CASE
+    )
+    private val notMusicWords = Regex(
+        "podcast|entrevista|interview|react|tutorial|gameplay|review|trailer|epis[oó]dio|\\baula\\b|not[ií]cia",
+        RegexOption.IGNORE_CASE
+    )
+
+    private fun looksLikeMusic(track: Track): Boolean {
+        if (track.durationSec !in 60L..720L) return false
+        if (notMusicWords.containsMatchIn(track.title)) return false
+        return track.artist.endsWith(" - Topic") || track.artist.endsWith("VEVO", ignoreCase = true) ||
+            musicWords.containsMatchIn(track.title)
+    }
+
+    /** Dados do link e se o YouTube o trata como música. */
+    fun linkInfo(url: String): Pair<Track, Boolean> {
+        ensureInit()
+        val info = StreamInfo.getInfo(ServiceList.YouTube, url)
+        val track = Track(info.url, info.name, info.uploaderName ?: "", info.duration, bestThumb(info.thumbnails))
+        val music = url.contains("music.youtube.com", ignoreCase = true) ||
+            track.artist.endsWith(" - Topic") ||
+            info.category.equals("Music", ignoreCase = true) || info.category.equals("Música", ignoreCase = true)
+        return track to music
+    }
+
     /** Busca músicas em várias páginas (para a página do artista). */
     fun searchSongsPaged(query: String, pages: Int = 3): List<Track> {
         ensureInit()
@@ -125,19 +162,6 @@ object YouTubeSource {
             }
         }
         return info.name to tracks.distinctBy { it.url }.take(max)
-    }
-
-    /** Dados de uma música a partir do link dela. */
-    fun trackFromLink(url: String): Track {
-        ensureInit()
-        val info = StreamInfo.getInfo(ServiceList.YouTube, url)
-        return Track(
-            url = info.url,
-            title = info.name,
-            artist = info.uploaderName ?: "",
-            durationSec = info.duration,
-            thumbnail = bestThumb(info.thumbnails)
-        )
     }
 
     /** Devolve o link do melhor áudio disponível. Chamar fora da thread principal. */

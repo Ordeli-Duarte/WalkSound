@@ -1,5 +1,12 @@
 package com.ordeliduarte.walksound.chat
 
+import android.net.Uri
+import android.util.Base64
+import androidx.compose.runtime.mutableIntStateOf
+import com.ordeliduarte.walksound.settings.SettingsViewModel
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.io.File
 import android.app.Application
 import android.content.Context
 import androidx.compose.runtime.getValue
@@ -50,6 +57,14 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
     var timers by mutableStateOf(loadMap("timer"))
         private set
 
+    /** Nomes que os amigos definiram no perfil deles. */
+    var peerNames by mutableStateOf(loadMap("pname"))
+        private set
+    private var showTheirs by mutableStateOf(loadMap("theirs"))
+    /** Sobe quando uma foto (perfil ou fundo) muda, para a tela recarregar. */
+    var mediaVersion by mutableIntStateOf(0)
+        private set
+
     var current by mutableStateOf<ChatSummary?>(null)
         private set
     var messages by mutableStateOf<List<UiMessage>>(emptyList())
@@ -61,6 +76,7 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
     private var messagesListener: ListenerRegistration? = null
     private var lastRaws: List<RawMessage> = emptyList()
     private var expiryJob: Job? = null
+    private val opened = HashMap<String, Content?>()
 
     init {
         SecureStore.init(app)
@@ -88,7 +104,10 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
                         if (updated != null) {
                             current = updated
                             // O pedido foi aceito: agora dá para ler as mensagens
-                            if (updated.status != open.status) restartMessages()
+                            if (updated.status != open.status) {
+                                restartMessages()
+                                shareProfile(updated)
+                            }
                         }
                     }
                 }
@@ -175,6 +194,9 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
                 nicknames = emptyMap()
                 backgrounds = emptyMap()
                 timers = emptyMap()
+                peerNames = emptyMap()
+                showTheirs = emptyMap()
+                ChatMedia.deleteAll(getApplication<Application>())
                 onDone()
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
@@ -227,6 +249,7 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
         messages = emptyList()
         safetyCode = null
         restartMessages()
+        shareProfile(summary)
     }
 
     fun closeConversation() {
@@ -234,6 +257,7 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
         messagesListener = null
         expiryJob?.cancel()
         lastRaws = emptyList()
+        opened.clear()
         current = null
         messages = emptyList()
     }
@@ -254,8 +278,10 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
         val hidden = loadIds("hidden")
         val (expired, alive) = raws.partition { it.expireMs <= now }
         var timer: Long? = null
+        var profile: Pair<String, Content.Profile>? = null
         val list = alive.mapNotNull { raw ->
-            val content = ChatRepository.open(chat.chatId, raw)
+            // Guarda o que já foi decifrado (fotos são pesadas para abrir de novo)
+            val content = opened[raw.id] ?: ChatRepository.open(chat.chatId, raw)?.also { opened[raw.id] = it }
             val fromMe = raw.from == me
             if (!fromMe && raw.id !in seen && content != null) {
                 applyControl(chat, content)
@@ -264,11 +290,14 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
             }
             // A escolha mais recente vale para os dois
             if (content is Content.Timer) timer = content.seconds
-            if (raw.id in hidden) null
+            if (content is Content.Profile && !fromMe) profile = raw.id to content
+            // Perfil e foto de fundo não aparecem como mensagens
+            if (raw.id in hidden || content is Content.Profile || content is Content.Wallpaper) null
             else UiMessage(raw.id, fromMe, raw.tsMs, content, ChatRepository.isTemporary(raw))
         }
         if (changed) saveSeen(seen)
         timer?.let { setTimerLocal(chat.chatId, it) }
+        profile?.let { applyProfile(chat.otherId, it.first, it.second) }
         messages = list
         purge(chat.chatId, expired)
         scheduleExpiry(chat, alive, now)
@@ -326,7 +355,12 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
         when (content) {
             is Content.CollabCreate -> store.ensureSharedPlaylist(content.pid, content.name, chat.otherId)
             is Content.CollabAdd -> store.addToSharedPlaylist(content.pid, content.track, chat.otherId)
-            is Content.Background -> setBackgroundLocal(chat.chatId, content.style)
+            is Content.Background -> {
+                setBackgroundLocal(chat.chatId, content.style)
+                ChatMedia.theirWallpaper(getApplication<Application>(), chat.chatId).delete()
+                mediaVersion++
+            }
+            is Content.Wallpaper -> saveImage(ChatMedia.theirWallpaper(getApplication<Application>(), chat.chatId), content.photo)
             else -> Unit
         }
     }
@@ -349,6 +383,7 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
             try {
                 closeConversation()
                 ChatRepository.blockAndDelete(chat.chatId, chat.otherId)
+                forgetMedia(chat)
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
                 error = R.string.chat_error
@@ -363,6 +398,7 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
                 closeConversation()
                 ChatRepository.deleteChat(chat.chatId)
                 setTimerLocal(chat.chatId, 0L)
+                forgetMedia(chat)
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
                 error = R.string.chat_error
@@ -407,8 +443,133 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
 
     fun setBackground(style: String) {
         val chat = current ?: return
+        // Um tema novo substitui as fotos de fundo
+        val app = getApplication<Application>()
+        ChatMedia.myWallpaper(app, chat.chatId).delete()
+        ChatMedia.theirWallpaper(app, chat.chatId).delete()
+        mediaVersion++
         setBackgroundLocal(chat.chatId, style)
         send(Content.Background(style))
+    }
+
+    // ---------------- Fotos: perfil e fundo ----------------
+
+    fun peerPhotoFile(otherId: String): File? {
+        mediaVersion // observa mudanças
+        return ChatMedia.peerPhoto(getApplication<Application>(), otherId).takeIf { it.exists() }
+    }
+
+    /** Apelido vale mais que o nome do perfil; sem nenhum, mostra o ID. */
+    fun displayName(otherId: String): String =
+        nicknames[otherId] ?: peerNames[otherId] ?: Crypto.formatId(otherId)
+
+    fun showsTheirWallpaper(chatId: String): Boolean = showTheirs[chatId] != "0"
+
+    fun setShowTheirWallpaper(chatId: String, show: Boolean) {
+        val map = showTheirs.toMutableMap()
+        map[chatId] = if (show) "1" else "0"
+        showTheirs = map
+        saveMap("theirs", map)
+    }
+
+    /** Foto a desenhar atrás da conversa (null = usa o tema). */
+    fun wallpaperFile(chatId: String): File? {
+        mediaVersion
+        val app = getApplication<Application>()
+        val theirs = ChatMedia.theirWallpaper(app, chatId)
+        if (showsTheirWallpaper(chatId) && theirs.exists()) return theirs
+        return ChatMedia.myWallpaper(app, chatId).takeIf { it.exists() }
+    }
+
+    /** Usa uma foto como meu fundo; com [share], a outra pessoa também passa a ver. */
+    fun setWallpaperPhoto(uri: Uri, share: Boolean) {
+        val chat = current ?: return
+        val app = getApplication<Application>()
+        viewModelScope.launch {
+            val bytes = withContext(Dispatchers.IO) {
+                ChatMedia.compress(app, uri, 1280, 120_000)?.also {
+                    ChatMedia.myWallpaper(app, chat.chatId).writeBytes(it)
+                }
+            }
+            if (bytes == null) {
+                error = R.string.chat_error
+                return@launch
+            }
+            // Quem escolhe a própria foto passa a vê-la; dá para voltar a ver a do amigo
+            setShowTheirWallpaper(chat.chatId, false)
+            mediaVersion++
+            if (share && current?.chatId == chat.chatId) send(Content.Wallpaper(Base64.encodeToString(bytes, Base64.NO_WRAP)))
+        }
+    }
+
+    private fun saveImage(file: File, base64: String) {
+        try {
+            val bytes = Base64.decode(base64, Base64.NO_WRAP)
+            if (bytes.size <= 200_000) {
+                file.writeBytes(bytes)
+                mediaVersion++
+            }
+        } catch (e: Exception) {
+            // foto inválida ou sem espaço: ignora
+        }
+    }
+
+    private fun applyProfile(otherId: String, messageId: String, profile: Content.Profile) {
+        if (local.getString("pmsg:$otherId", null) == messageId) return
+        val map = peerNames.toMutableMap()
+        if (profile.name.isBlank()) map.remove(otherId) else map[otherId] = profile.name
+        peerNames = map
+        saveMap("pname", map)
+        val file = ChatMedia.peerPhoto(getApplication<Application>(), otherId)
+        if (profile.photo.isEmpty()) {
+            file.delete()
+            mediaVersion++
+        } else {
+            saveImage(file, profile.photo)
+        }
+        local.edit().putString("pmsg:$otherId", messageId).apply()
+    }
+
+    /** Envia meu nome e foto (cifrados) quando mudam, e renova a cada 30 dias. */
+    private fun shareProfile(chat: ChatSummary) {
+        if (chat.isPending) return
+        val app = getApplication<Application>()
+        viewModelScope.launch {
+            try {
+                val prefs = app.getSharedPreferences(SettingsViewModel.PREFS, Context.MODE_PRIVATE)
+                val name = prefs.getString("name", "").orEmpty().take(40)
+                val photo = withContext(Dispatchers.IO) {
+                    val file = File(app.filesDir, "profile.jpg")
+                    if (file.exists()) ChatMedia.compress(file, 256, 30_000) else null
+                }
+                val key = "psent:${chat.chatId}"
+                val previous = local.getString(key, null)?.split(";")
+                if (previous == null && name.isEmpty() && photo == null) return@launch
+                val hash = "${name.hashCode()}:${photo?.contentHashCode() ?: 0}"
+                val now = System.currentTimeMillis()
+                val sentAt = previous?.getOrNull(1)?.toLongOrNull() ?: 0L
+                if (previous?.getOrNull(0) == hash && now - sentAt < PROFILE_RENEW_MS) return@launch
+                val encoded = photo?.let { Base64.encodeToString(it, Base64.NO_WRAP) }.orEmpty()
+                ChatRepository.send(chat.chatId, chat.otherId, Content.Profile(name, encoded))
+                local.edit().putString(key, "$hash;$now").apply()
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+                // sem internet agora: tenta na próxima vez que abrir a conversa
+            }
+        }
+    }
+
+    /** Ao apagar uma conversa, apaga também as fotos dela. */
+    private fun forgetMedia(chat: ChatSummary) {
+        val app = getApplication<Application>()
+        ChatMedia.peerPhoto(app, chat.otherId).delete()
+        ChatMedia.myWallpaper(app, chat.chatId).delete()
+        ChatMedia.theirWallpaper(app, chat.chatId).delete()
+        val names = peerNames.toMutableMap().apply { remove(chat.otherId) }
+        peerNames = names
+        saveMap("pname", names)
+        local.edit().remove("pmsg:${chat.otherId}").remove("psent:${chat.chatId}").apply()
+        mediaVersion++
     }
 
     fun timerOf(chatId: String): Long = timers[chatId]?.toLongOrNull() ?: 0L
@@ -495,5 +656,9 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
         chatsListener?.remove()
         messagesListener?.remove()
         super.onCleared()
+    }
+
+    private companion object {
+        const val PROFILE_RENEW_MS = 30L * 24 * 60 * 60 * 1000
     }
 }

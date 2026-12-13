@@ -27,7 +27,11 @@ data class Playlist(
     val tracks: List<Track>,
     val createdAt: Long,
     /** ID do amigo, quando é uma playlist em conjunto do chat (senão, null). */
-    val sharedWith: String? = null
+    val sharedWith: String? = null,
+    /** Ordem escolhida na tela (custom, az, newest, oldest, played). */
+    val sort: String = "custom",
+    /** Quando cada música entrou na playlist. */
+    val addedAt: Map<String, Long> = emptyMap()
 )
 
 /** Uma música baixada (ou que falhou ao baixar). */
@@ -65,6 +69,12 @@ class LocalStore private constructor(context: Context) {
     private val playMap = LinkedHashMap<String, PlayStat>()
     private val downloadMap = LinkedHashMap<String, DownloadItem>()
     private val playlistMap = LinkedHashMap<String, Playlist>()
+
+    private var downloadedSortValue = "newest"
+    private val downloadOrder = ArrayList<String>()
+
+    val downloadedSort: String get() = synchronized(this) { downloadedSortValue }
+    val downloadedOrder: List<String> get() = synchronized(this) { downloadOrder.toList() }
 
     /** Sobe a cada mudança salva; as telas usam para se atualizar. */
     val changes = MutableStateFlow(0)
@@ -160,7 +170,8 @@ class LocalStore private constructor(context: Context) {
             id = UUID.randomUUID().toString(),
             name = name.trim().ifEmpty { "Playlist" },
             tracks = tracks.distinctBy { it.url },
-            createdAt = System.currentTimeMillis()
+            createdAt = System.currentTimeMillis(),
+            addedAt = stamps(tracks)
         )
         playlistMap[playlist.id] = playlist
         save()
@@ -183,9 +194,8 @@ class LocalStore private constructor(context: Context) {
     @Synchronized
     fun addToPlaylist(id: String, tracks: List<Track>) {
         val p = playlistMap[id] ?: return
-        val existing = p.tracks.map { it.url }.toSet()
-        val added = tracks.filter { it.url !in existing }.distinctBy { it.url }
-        playlistMap[id] = p.copy(tracks = p.tracks + added)
+        val added = tracks.filter { !p.tracks.containsSong(it.url) }.distinctBy { songKey(it.url) }
+        playlistMap[id] = p.copy(tracks = p.tracks + added, addedAt = p.addedAt + stamps(added))
         save()
     }
 
@@ -194,6 +204,41 @@ class LocalStore private constructor(context: Context) {
         val p = playlistMap[id] ?: return
         playlistMap[id] = p.copy(tracks = p.tracks.filter { it.url != url })
         save()
+    }
+
+    @Synchronized
+    fun setPlaylistSort(id: String, sort: String) {
+        val p = playlistMap[id] ?: return
+        playlistMap[id] = p.copy(sort = sort)
+        save()
+    }
+
+    /** Guarda a ordem montada arrastando as músicas. */
+    @Synchronized
+    fun reorderPlaylist(id: String, urls: List<String>) {
+        val p = playlistMap[id] ?: return
+        val position = urls.withIndex().associate { it.value to it.index }
+        playlistMap[id] = p.copy(tracks = p.tracks.sortedBy { position[it.url] ?: Int.MAX_VALUE })
+        save()
+    }
+
+    @Synchronized
+    fun setDownloadedSort(sort: String) {
+        downloadedSortValue = sort
+        save()
+    }
+
+    @Synchronized
+    fun reorderDownloaded(urls: List<String>) {
+        downloadOrder.clear()
+        downloadOrder.addAll(urls)
+        save()
+    }
+
+    /** Uma marca de tempo por música, preservando a sequência em que foram adicionadas. */
+    private fun stamps(tracks: List<Track>): Map<String, Long> {
+        val now = System.currentTimeMillis()
+        return tracks.withIndex().associate { it.value.url to now + it.index }
     }
 
     // ---- Playlists em conjunto (chat) ----
@@ -214,8 +259,8 @@ class LocalStore private constructor(context: Context) {
             playlistMap[id] = Playlist(id, "Playlist", emptyList(), System.currentTimeMillis(), otherId)
         }
         val p = playlistMap.getValue(id)
-        if (p.tracks.none { it.url == track.url }) {
-            playlistMap[id] = p.copy(tracks = p.tracks + track)
+        if (!p.tracks.containsSong(track.url)) {
+            playlistMap[id] = p.copy(tracks = p.tracks + track, addedAt = p.addedAt + stamps(listOf(track)))
         }
         save()
     }
@@ -288,14 +333,23 @@ class LocalStore private constructor(context: Context) {
                 }
             }
         }
+        downloadedSortValue = root.optString("dlSort", "newest")
+        root.optJSONArray("dlOrder")?.let { arr ->
+            downloadOrder.clear()
+            for (i in 0 until arr.length()) downloadOrder.add(arr.getString(i))
+        }
         root.optJSONArray("playlists")?.let { arr ->
             for (i in 0 until arr.length()) {
                 val o = arr.getJSONObject(i)
                 val id = o.getString("id")
                 val tracks = ArrayList<Track>()
+                val added = HashMap<String, Long>()
+                val created = o.optLong("created", 0L)
                 o.optJSONArray("tracks")?.let { ta ->
                     for (j in 0 until ta.length()) {
                         val t = ta.getJSONObject(j)
+                        // Playlists antigas não tinham a data: usa a posição
+                        added[t.getString("url")] = t.optLong("added", created + j)
                         tracks.add(
                             Track(
                                 url = t.getString("url"),
@@ -309,7 +363,9 @@ class LocalStore private constructor(context: Context) {
                 }
                 playlistMap[id] = Playlist(
                     id, o.optString("name", "Playlist"), tracks, o.optLong("created", 0L),
-                    o.optString("shared", "").ifEmpty { null }
+                    o.optString("shared", "").ifEmpty { null },
+                    o.optString("sort", "custom"),
+                    added
                 )
             }
         }
@@ -363,6 +419,7 @@ class LocalStore private constructor(context: Context) {
                         .put("title", t.title)
                         .put("artist", t.artist)
                         .put("dur", t.durationSec)
+                        .put("added", p.addedAt[t.url] ?: p.createdAt)
                         .put("thumb", t.thumbnail ?: "")
                 )
             }
@@ -372,10 +429,13 @@ class LocalStore private constructor(context: Context) {
                     .put("name", p.name)
                     .put("created", p.createdAt)
                     .put("shared", p.sharedWith ?: "")
+                    .put("sort", p.sort)
                     .put("tracks", ta)
             )
         }
         root.put("playlists", playlists)
+        root.put("dlSort", downloadedSortValue)
+        root.put("dlOrder", JSONArray(downloadOrder))
         return root
     }
 

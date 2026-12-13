@@ -96,7 +96,8 @@ fun MiniPlayer(vm: PlayerViewModel, onOpen: () -> Unit) {
                 vm.title,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                style = MaterialTheme.typography.bodyMedium
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.primary
             )
             Text(
                 if (vm.buffering) stringResource(R.string.player_loading) else vm.artist.removeSuffix(" - Topic"),
@@ -131,6 +132,8 @@ fun FullPlayer(vm: PlayerViewModel, onClose: () -> Unit, onOpenArtist: (String) 
 
     var speedMenu by remember { mutableStateOf(false) }
     var showQueue by remember { mutableStateOf(false) }
+    var lyricsExpanded by remember { mutableStateOf(false) }
+    val scrollState = rememberScrollState()
     var addTarget by remember { mutableStateOf<Track?>(null) }
     var dragging by remember { mutableStateOf(false) }
     var dragValue by remember { mutableFloatStateOf(0f) }
@@ -159,7 +162,7 @@ fun FullPlayer(vm: PlayerViewModel, onClose: () -> Unit, onOpenArtist: (String) 
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(scrollState)
                 .statusBarsPadding()
                 .navigationBarsPadding()
                 .padding(horizontal = 24.dp, vertical = 8.dp),
@@ -328,7 +331,13 @@ fun FullPlayer(vm: PlayerViewModel, onClose: () -> Unit, onOpenArtist: (String) 
 
             // Letra, embaixo: role a tela para ler
             Spacer(Modifier.height(24.dp))
-            LyricsCard(vm, Modifier.fillMaxWidth())
+            LyricsCard(
+                vm = vm,
+                expanded = lyricsExpanded,
+                onExpandedChange = { lyricsExpanded = it },
+                scrollState = scrollState,
+                modifier = Modifier.fillMaxWidth()
+            )
             Spacer(Modifier.height(32.dp))
         }
     }

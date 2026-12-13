@@ -1,5 +1,6 @@
 package com.ordeliduarte.walksound.ui
 
+import androidx.compose.material3.FilterChip
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -85,6 +86,28 @@ fun SearchScreen(vm: PlayerViewModel, onOpenArtist: (String) -> Unit) {
             })
         )
 
+        Row(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp)) {
+            FilterChip(
+                selected = !vm.youtubeSource,
+                onClick = { vm.chooseSource(false) },
+                label = { Text("YouTube Music") }
+            )
+            Spacer(Modifier.width(8.dp))
+            FilterChip(
+                selected = vm.youtubeSource,
+                onClick = { vm.chooseSource(true) },
+                label = { Text("YouTube") }
+            )
+        }
+        if (vm.youtubeSource) {
+            Text(
+                stringResource(R.string.source_youtube_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f),
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp)
+            )
+        }
+
         vm.playbackError?.let {
             Text(
                 stringResource(R.string.play_error, it),
@@ -97,7 +120,7 @@ fun SearchScreen(vm: PlayerViewModel, onOpenArtist: (String) -> Unit) {
         val error = vm.searchError
         when {
             vm.query.isBlank() -> HistoryList(vm)
-            vm.isImportLink(vm.query) -> ImportPanel(vm)
+            vm.isImportLink(vm.query) && !vm.showingVideo -> ImportPanel(vm)
             vm.searching -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator()
             }
@@ -129,7 +152,8 @@ fun SearchScreen(vm: PlayerViewModel, onOpenArtist: (String) -> Unit) {
                         downloading = track.url in vm.downloading,
                         showDuration = true,
                         actions = trackActions(vm, track, onAddToPlaylist = { addTarget = it }),
-                        onClick = { vm.play(index) }
+                        onClick = { vm.play(index) },
+                        playing = track.url == vm.currentId
                     )
                 }
             }
