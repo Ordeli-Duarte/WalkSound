@@ -214,7 +214,7 @@ fun PlaylistPage(vm: PlayerViewModel, chat: ChatViewModel, id: String, onBack: (
                     TextButton(onClick = { choosingCover = true }) { Text(stringResource(R.string.cover_change)) }
                     Text(playlist.name, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                     Text(
-                        songsCountText(tracks.size),
+                        listOfNotNull(songsCountText(tracks.size), totalDurationText(vm, tracks)).joinToString(" · "),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f)
                     )
@@ -356,7 +356,7 @@ fun DownloadedPage(vm: PlayerViewModel, onBack: () -> Unit) {
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        songsCountText(tracks.size),
+                        listOfNotNull(songsCountText(tracks.size), totalDurationText(vm, tracks)).joinToString(" · "),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f)
                     )

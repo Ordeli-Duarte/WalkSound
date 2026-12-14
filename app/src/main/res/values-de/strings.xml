@@ -345,4 +345,6 @@
     <string name="seen_now">Gerade gesehen</string>
     <string name="seen_minutes">Vor %1$d Min. gesehen</string>
     <string name="seen_hours">Vor %1$d Std. gesehen</string>
+    <string name="duration_hours">%1$d Std. %2$d Min.</string>
+    <string name="duration_minutes">%1$d Min.</string>
 </resources>

@@ -347,4 +347,6 @@
     <string name="seen_now">Просмотрено только что</string>
     <string name="seen_minutes">Просмотрено %1$d мин назад</string>
     <string name="seen_hours">Просмотрено %1$d ч назад</string>
+    <string name="duration_hours">%1$d ч %2$d мин</string>
+    <string name="duration_minutes">%1$d мин</string>
 </resources>

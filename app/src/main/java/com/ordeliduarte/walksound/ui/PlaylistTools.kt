@@ -1,5 +1,8 @@
 package com.ordeliduarte.walksound.ui
 
+import androidx.compose.runtime.produceState
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import com.ordeliduarte.walksound.data.songKey
 import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
@@ -274,4 +277,39 @@ fun OrderEditBar(editing: Boolean, onEdit: () -> Unit, onSave: () -> Unit, onCan
             TextButton(onClick = onEdit) { Text(stringResource(R.string.order_edit)) }
         }
     }
+}
+
+private val fileDurations = java.util.concurrent.ConcurrentHashMap<String, Long>()
+
+private fun readSeconds(path: String): Long = fileDurations[path] ?: run {
+    val retriever = android.media.MediaMetadataRetriever()
+    val seconds = try {
+        retriever.setDataSource(path)
+        (retriever.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0L) / 1000
+    } catch (e: Exception) {
+        0L
+    } finally {
+        retriever.release()
+    }
+    if (seconds > 0) fileDurations[path] = seconds
+    seconds
+}
+
+/** Tempo total das músicas ("3 h 25 min"), ou null enquanto não se sabe. */
+@Composable
+fun totalDurationText(vm: PlayerViewModel, tracks: List<Track>): String? {
+    val total by produceState(0L, tracks, vm.downloads) {
+        value = withContext(Dispatchers.IO) {
+            val files = vm.downloads.filter { it.isDone }.associate { songKey(it.url) to it.file }
+            // Músicas sem duração salva (vindas das baixadas) são lidas do próprio arquivo
+            tracks.sumOf { track ->
+                if (track.durationSec > 0) track.durationSec
+                else files[songKey(track.url)]?.let { readSeconds(it) } ?: 0L
+            }
+        }
+    }
+    if (total <= 0) return null
+    val minutes = maxOf(total / 60, 1L).toInt()
+    return if (minutes >= 60) stringResource(R.string.duration_hours, minutes / 60, minutes % 60)
+    else stringResource(R.string.duration_minutes, minutes)
 }

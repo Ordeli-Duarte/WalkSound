@@ -346,4 +346,6 @@
     <string name="seen_now">Seen just now</string>
     <string name="seen_minutes">Seen %1$d min ago</string>
     <string name="seen_hours">Seen %1$d h ago</string>
+    <string name="duration_hours">%1$d h %2$d min</string>
+    <string name="duration_minutes">%1$d min</string>
 </resources>
