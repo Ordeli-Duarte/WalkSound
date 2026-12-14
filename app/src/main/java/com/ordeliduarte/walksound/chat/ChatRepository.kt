@@ -259,6 +259,14 @@ object ChatRepository {
             }
         }
 
+    suspend fun fetchChats(uid: String, myId: String): List<ChatSummary> =
+        db().collection("chats").whereArrayContains("memberUids", uid).get().await()
+            .documents.mapNotNull { toSummary(it, myId) }
+
+    suspend fun fetchMessages(chatId: String): List<RawMessage> =
+        db().collection("chats").document(chatId).collection("messages")
+            .orderBy("ts").limitToLast(30).get().await().documents.mapNotNull { toRaw(it) }
+
     private fun toSummary(doc: DocumentSnapshot, myId: String): ChatSummary? {
         val members = (doc.get("members") as? List<*>)?.filterIsInstance<String>() ?: return null
         val other = members.firstOrNull { it != myId } ?: return null

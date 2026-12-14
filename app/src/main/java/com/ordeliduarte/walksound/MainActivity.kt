@@ -1,5 +1,6 @@
 package com.ordeliduarte.walksound
 
+import com.ordeliduarte.walksound.chat.ChatAlerts
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
@@ -58,6 +59,17 @@ class MainActivity : FragmentActivity() {
         val config = Configuration(newBase.resources.configuration)
         config.setLocale(locale)
         super.attachBaseContext(newBase.createConfigurationContext(config))
+    }
+
+    override fun onStart() {
+        super.onStart()
+        ChatAlerts.visible = true
+        chatVm.onVisible()
+    }
+
+    override fun onStop() {
+        ChatAlerts.visible = false
+        super.onStop()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {

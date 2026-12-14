@@ -336,4 +336,14 @@
     <string name="cover_song">Pochette d’un titre de cette playlist</string>
     <string name="cover_remove">Pochette par défaut</string>
     <string name="ascii_off">Pochette</string>
+    <string name="notif_messages">Messages</string>
+    <string name="notif_new_message">Nouveau message</string>
+    <string name="chat_send_file">Fichier ou image</string>
+    <string name="chat_sending_file">Envoi du fichier…</string>
+    <string name="chat_file_too_big">Fichier trop volumineux (max. 2 Mo).</string>
+    <string name="chat_reply">Répondre</string>
+    <string name="chat_message_options">Message</string>
+    <string name="seen_now">Vu à l’instant</string>
+    <string name="seen_minutes">Vu il y a %1$d min</string>
+    <string name="seen_hours">Vu il y a %1$d h</string>
 </resources>

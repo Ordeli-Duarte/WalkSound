@@ -32,7 +32,7 @@ class RawMessage(
 
 /** O que uma mensagem pode conter (depois de aberta). */
 sealed interface Content {
-    data class Text(val text: String) : Content
+    data class Text(val text: String, val quote: String = "") : Content
     data class Song(val track: Track) : Content
     data class PlaylistShare(val name: String, val tracks: List<Track>) : Content
     data class CollabCreate(val pid: String, val name: String) : Content
@@ -40,6 +40,17 @@ sealed interface Content {
     data class Background(val style: String) : Content
     /** Liga/desliga as mensagens temporárias da conversa (0 = desligadas). */
     data class Timer(val seconds: Long) : Content
+    /** Visto: li tudo até este horário. */
+    data class Read(val upTo: Long) : Content
+    /** Pedaço de um arquivo (mensagens têm tamanho limitado). */
+    data class FilePart(
+        val fileId: String,
+        val name: String,
+        val mime: String,
+        val index: Int,
+        val total: Int,
+        val data: String
+    ) : Content
     /** Nome e foto do perfil (foto em Base64; vazia = sem foto). */
     data class Profile(val name: String, val photo: String) : Content
     /** Foto de fundo que a pessoa escolheu mostrar também para o amigo. */
@@ -73,7 +84,7 @@ object ChatCodec {
     fun encode(content: Content): String {
         val o = JSONObject()
         when (content) {
-            is Content.Text -> o.put("t", "text").put("x", content.text)
+            is Content.Text -> o.put("q", content.quote).put("t", "text").put("x", content.text)
             is Content.Song -> o.put("t", "song").put("k", trackJson(content.track))
             is Content.PlaylistShare -> o.put("t", "plist").put("n", content.name).put(
                 "k", JSONArray(content.tracks.take(MAX_PLAYLIST_TRACKS).map { trackJson(it) })
@@ -81,6 +92,9 @@ object ChatCodec {
             is Content.CollabCreate -> o.put("t", "ccreate").put("p", content.pid).put("n", content.name)
             is Content.CollabAdd -> o.put("t", "cadd").put("p", content.pid).put("k", trackJson(content.track))
             is Content.Background -> o.put("t", "bg").put("s", content.style)
+            is Content.Read -> o.put("t", "read").put("u", content.upTo)
+            is Content.FilePart -> o.put("t", "file").put("id", content.fileId).put("n", content.name)
+                .put("m", content.mime).put("i", content.index).put("c", content.total).put("d", content.data)
             is Content.Timer -> o.put("t", "timer").put("s", content.seconds)
             is Content.Profile -> o.put("t", "profile").put("n", content.name).put("p", content.photo)
             is Content.Wallpaper -> o.put("t", "wall").put("p", content.photo)
@@ -91,7 +105,7 @@ object ChatCodec {
     fun decode(json: String): Content? = try {
         val o = JSONObject(json)
         when (o.getString("t")) {
-            "text" -> Content.Text(o.getString("x"))
+            "text" -> Content.Text(o.getString("x"), o.optString("q", ""))
             "song" -> Content.Song(trackFrom(o.getJSONObject("k")))
             "plist" -> {
                 val arr = o.getJSONArray("k")
@@ -100,6 +114,11 @@ object ChatCodec {
             "ccreate" -> Content.CollabCreate(o.getString("p"), o.optString("n", ""))
             "cadd" -> Content.CollabAdd(o.getString("p"), trackFrom(o.getJSONObject("k")))
             "bg" -> Content.Background(o.getString("s"))
+            "read" -> Content.Read(o.getLong("u"))
+            "file" -> Content.FilePart(
+                o.getString("id"), o.getString("n").take(80), o.getString("m"),
+                o.getInt("i"), o.getInt("c"), o.getString("d")
+            )
             "timer" -> Content.Timer(o.getLong("s"))
             "profile" -> Content.Profile(o.getString("n").take(40), o.getString("p"))
             "wall" -> Content.Wallpaper(o.getString("p"))

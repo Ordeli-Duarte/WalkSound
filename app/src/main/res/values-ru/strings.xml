@@ -337,4 +337,14 @@
     <string name="cover_song">Обложка песни из плейлиста</string>
     <string name="cover_remove">Обложка по умолчанию</string>
     <string name="ascii_off">Обложка</string>
+    <string name="notif_messages">Сообщения</string>
+    <string name="notif_new_message">Новое сообщение</string>
+    <string name="chat_send_file">Файл или изображение</string>
+    <string name="chat_sending_file">Отправка файла…</string>
+    <string name="chat_file_too_big">Файл слишком большой (макс. 2 МБ).</string>
+    <string name="chat_reply">Ответить</string>
+    <string name="chat_message_options">Сообщение</string>
+    <string name="seen_now">Просмотрено только что</string>
+    <string name="seen_minutes">Просмотрено %1$d мин назад</string>
+    <string name="seen_hours">Просмотрено %1$d ч назад</string>
 </resources>

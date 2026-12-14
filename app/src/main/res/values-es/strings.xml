@@ -336,4 +336,14 @@
     <string name="cover_song">Portada de una canción de esta lista</string>
     <string name="cover_remove">Usar portada predeterminada</string>
     <string name="ascii_off">Portada</string>
+    <string name="notif_messages">Mensajes</string>
+    <string name="notif_new_message">Mensaje nuevo</string>
+    <string name="chat_send_file">Archivo o imagen</string>
+    <string name="chat_sending_file">Enviando archivo…</string>
+    <string name="chat_file_too_big">Archivo demasiado grande (máx. 2 MB).</string>
+    <string name="chat_reply">Responder</string>
+    <string name="chat_message_options">Mensaje</string>
+    <string name="seen_now">Visto ahora mismo</string>
+    <string name="seen_minutes">Visto hace %1$d min</string>
+    <string name="seen_hours">Visto hace %1$d h</string>
 </resources>

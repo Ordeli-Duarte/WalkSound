@@ -336,4 +336,14 @@
     <string name="cover_song">Cover of a song in this playlist</string>
     <string name="cover_remove">Use default cover</string>
     <string name="ascii_off">Cover</string>
+    <string name="notif_messages">Messages</string>
+    <string name="notif_new_message">New message</string>
+    <string name="chat_send_file">File or image</string>
+    <string name="chat_sending_file">Sending file…</string>
+    <string name="chat_file_too_big">File too large (max. 2 MB).</string>
+    <string name="chat_reply">Reply</string>
+    <string name="chat_message_options">Message</string>
+    <string name="seen_now">Seen just now</string>
+    <string name="seen_minutes">Seen %1$d min ago</string>
+    <string name="seen_hours">Seen %1$d h ago</string>
 </resources>

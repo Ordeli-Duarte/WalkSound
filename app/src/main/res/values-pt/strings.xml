@@ -335,4 +335,14 @@
     <string name="cover_song">Capa de uma música desta playlist</string>
     <string name="cover_remove">Usar capa padrão</string>
     <string name="ascii_off">Capa</string>
+    <string name="notif_messages">Mensagens</string>
+    <string name="notif_new_message">Nova mensagem</string>
+    <string name="chat_send_file">Arquivo ou imagem</string>
+    <string name="chat_sending_file">Enviando arquivo…</string>
+    <string name="chat_file_too_big">Arquivo grande demais (máx. 2 MB).</string>
+    <string name="chat_reply">Responder</string>
+    <string name="chat_message_options">Mensagem</string>
+    <string name="seen_now">Visto agora mesmo</string>
+    <string name="seen_minutes">Visto há %1$d min</string>
+    <string name="seen_hours">Visto há %1$d h</string>
 </resources>

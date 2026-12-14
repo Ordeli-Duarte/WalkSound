@@ -1,5 +1,8 @@
 package com.ordeliduarte.walksound.ui
 
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.draw.alpha
+import kotlinx.coroutines.delay
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -351,6 +354,19 @@ private fun ChatList(chat: ChatViewModel, onOpenChat: (ChatSummary) -> Unit) {
                         )
                     }
                 }
+                val count = chat.unread[item.chatId] ?: 0
+                if (count > 0) {
+                    Box(
+                        Modifier.size(24.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            if (count > 99) "99+" else "$count",
+                            color = MaterialTheme.colorScheme.onPrimary,
+                            style = MaterialTheme.typography.labelSmall
+                        )
+                    }
+                }
             }
         }
     }
@@ -430,6 +446,22 @@ fun ChatScreen(chat: ChatViewModel, vm: PlayerViewModel, summary: ChatSummary, o
     var timerDialog by remember { mutableStateOf(false) }
     var selected by remember { mutableStateOf<UiMessage?>(null) }
     var profileDialog by remember { mutableStateOf(false) }
+    var replyTo by remember { mutableStateOf<String?>(null) }
+    var savingId by remember { mutableStateOf<String?>(null) }
+    val context = LocalContext.current
+    val filePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) chat.sendFile(uri)
+    }
+    val fileSaver = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
+        val bytes = savingId?.let { chat.fileBytes(it) }
+        if (uri != null && bytes != null) {
+            try {
+                context.contentResolver.openOutputStream(uri)?.use { it.write(bytes) }
+            } catch (e: Exception) {
+                Toast.makeText(context, R.string.chat_error, Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
     var sharePhoto by remember { mutableStateOf(false) }
     val photoPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) chat.setWallpaperPhoto(uri, sharePhoto)
@@ -489,7 +521,21 @@ fun ChatScreen(chat: ChatViewModel, vm: PlayerViewModel, summary: ChatSummary, o
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             items(chat.messages, key = { it.id }) { message ->
-                MessageItem(message, vm, onLongPress = { selected = message })
+                val content = message.content
+                if (content is Content.FilePart) {
+                    Bubble(message, { selected = message }) {
+                        FileCard(chat, message.id, content) {
+                            savingId = message.id
+                            fileSaver.launch(content.name.replace('/', '_'))
+                        }
+                    }
+                } else {
+                    MessageItem(message, vm, onLongPress = { selected = message })
+                }
+                val read = chat.friendRead
+                if (read != null && message.id == chat.messages.lastOrNull { it.fromMe && it.tsMs <= read.first }?.id) {
+                    SeenLabel(read.second)
+                }
             }
         }
 
@@ -504,6 +550,23 @@ fun ChatScreen(chat: ChatViewModel, vm: PlayerViewModel, summary: ChatSummary, o
                     .clickable { chat.clearError() }
                     .padding(8.dp)
             )
+        }
+
+        if (chat.sendingFile) {
+            Text(
+                stringResource(R.string.chat_sending_file),
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).padding(8.dp)
+            )
+        }
+        replyTo?.let {
+            Row(
+                Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).padding(start = 16.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("↩ $it", maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                TextButton(onClick = { replyTo = null }) { Text(stringResource(R.string.cancel)) }
+            }
         }
 
         when {
@@ -530,6 +593,7 @@ fun ChatScreen(chat: ChatViewModel, vm: PlayerViewModel, summary: ChatSummary, o
                             Icon(Icons.Default.Add, contentDescription = stringResource(R.string.chat_attach))
                         }
                         DropdownMenu(expanded = attachMenu, onDismissRequest = { attachMenu = false }) {
+                            DropdownMenuItem(text = { Text(stringResource(R.string.chat_send_file)) }, onClick = { attachMenu = false; filePicker.launch(arrayOf("*/*")) })
                             DropdownMenuItem(text = { Text(stringResource(R.string.chat_share_song)) }, onClick = { attachMenu = false; songPicker = true })
                             DropdownMenuItem(text = { Text(stringResource(R.string.chat_share_playlist)) }, onClick = { attachMenu = false; playlistPicker = true })
                             DropdownMenuItem(text = { Text(stringResource(R.string.chat_collab)) }, onClick = { attachMenu = false; collabDialog = true })
@@ -545,7 +609,8 @@ fun ChatScreen(chat: ChatViewModel, vm: PlayerViewModel, summary: ChatSummary, o
                     )
                     IconButton(
                         onClick = {
-                            chat.sendText(text)
+                            chat.sendText(text, replyTo.orEmpty())
+                            replyTo = null
                             text = ""
                         },
                         enabled = text.isNotBlank()
@@ -564,6 +629,16 @@ fun ChatScreen(chat: ChatViewModel, vm: PlayerViewModel, summary: ChatSummary, o
     selected?.let { message ->
         DeleteMessageDialog(
             fromMe = message.fromMe,
+            onReply = {
+                replyTo = when (val c = message.content) {
+                    is Content.Text -> c.text
+                    is Content.Song -> "♪ " + c.track.title
+                    is Content.PlaylistShare -> c.name
+                    is Content.FilePart -> c.name
+                    else -> "…"
+                }.take(120)
+                selected = null
+            },
             onForMe = {
                 chat.deleteForMe(message.id)
                 selected = null
@@ -694,7 +769,18 @@ private fun MessageItem(message: UiMessage, vm: PlayerViewModel, onLongPress: ()
                 fontStyle = FontStyle.Italic
             )
         }
-        is Content.Text -> Bubble(message, onLongPress) { Text(content.text) }
+        is Content.Text -> Bubble(message, onLongPress) {
+            if (content.quote.isNotEmpty()) {
+                Text(
+                    "↩ " + content.quote,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.alpha(0.7f).padding(bottom = 4.dp)
+                )
+            }
+            Text(content.text)
+        }
         is Content.Song -> Bubble(message, onLongPress) { SongCard(content.track, vm) }
         is Content.PlaylistShare -> Bubble(message, onLongPress) { PlaylistCard(content, vm) }
         is Content.CollabCreate -> SystemLine(stringResource(R.string.chat_collab_created, content.name))
@@ -704,7 +790,7 @@ private fun MessageItem(message: UiMessage, vm: PlayerViewModel, onLongPress: ()
         }
         is Content.Background -> SystemLine(stringResource(R.string.chat_bg_changed))
         // Não aparecem na conversa (o ViewModel já filtra)
-        is Content.Profile, is Content.Wallpaper -> Unit
+        is Content.Profile, is Content.Wallpaper, is Content.Read, is Content.FilePart -> Unit
         is Content.Timer -> SystemLine(
             if (content.seconds > 0) stringResource(R.string.chat_temporary_on, timerLabel(content.seconds))
             else stringResource(R.string.chat_temporary_off)
@@ -842,12 +928,13 @@ private fun TimerDialog(selected: Long, onPick: (Long) -> Unit, onDismiss: () ->
 }
 
 @Composable
-private fun DeleteMessageDialog(fromMe: Boolean, onForMe: () -> Unit, onForEveryone: () -> Unit, onDismiss: () -> Unit) {
+private fun DeleteMessageDialog(fromMe: Boolean, onReply: () -> Unit, onForMe: () -> Unit, onForEveryone: () -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.chat_delete_message)) },
+        title = { Text(stringResource(R.string.chat_message_options)) },
         text = {
             Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.End) {
+                TextButton(onClick = onReply) { Text(stringResource(R.string.chat_reply)) }
                 TextButton(onClick = onForMe) { Text(stringResource(R.string.chat_delete_for_me)) }
                 if (fromMe) {
                     TextButton(onClick = onForEveryone) { Text(stringResource(R.string.chat_delete_for_everyone)) }
@@ -1024,5 +1111,49 @@ private fun ProfileDialog(chat: ChatViewModel, otherId: String, onDismiss: () ->
             }
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.player_close)) } }
+    )
+}
+
+/** Imagem aparece na conversa; qualquer arquivo pode ser salvo no celular. */
+@Composable
+private fun FileCard(chat: ChatViewModel, messageId: String, file: Content.FilePart, onSave: () -> Unit) {
+    val (received, total) = chat.fileProgress(messageId)
+    val complete = received >= total
+    if (complete && file.mime.startsWith("image/")) {
+        val image = remember(messageId) { chat.fileBytes(messageId)?.let { java.nio.ByteBuffer.wrap(it) } }
+        AsyncImage(
+            model = image,
+            contentDescription = file.name,
+            contentScale = ContentScale.FillWidth,
+            modifier = Modifier.widthIn(max = 260.dp).heightIn(max = 320.dp)
+        )
+    } else {
+        Text("📎 " + file.name, maxLines = 2, overflow = TextOverflow.Ellipsis)
+    }
+    if (complete) {
+        TextButton(onClick = onSave) { Text(stringResource(R.string.order_save)) }
+    } else {
+        Text("$received / $total", style = MaterialTheme.typography.bodySmall)
+    }
+}
+
+@Composable
+private fun SeenLabel(at: Long) {
+    val now by produceState(System.currentTimeMillis(), at) {
+        while (true) {
+            value = System.currentTimeMillis()
+            delay(30_000)
+        }
+    }
+    val minutes = ((now - at) / 60_000).coerceAtLeast(0).toInt()
+    Text(
+        when {
+            minutes < 1 -> stringResource(R.string.seen_now)
+            minutes < 60 -> stringResource(R.string.seen_minutes, minutes)
+            else -> stringResource(R.string.seen_hours, minutes / 60)
+        },
+        style = MaterialTheme.typography.labelSmall,
+        textAlign = TextAlign.End,
+        modifier = Modifier.fillMaxWidth().padding(top = 2.dp)
     )
 }

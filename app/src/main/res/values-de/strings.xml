@@ -335,4 +335,14 @@
     <string name="cover_song">Cover eines Titels dieser Playlist</string>
     <string name="cover_remove">Standardcover verwenden</string>
     <string name="ascii_off">Cover</string>
+    <string name="notif_messages">Nachrichten</string>
+    <string name="notif_new_message">Neue Nachricht</string>
+    <string name="chat_send_file">Datei oder Bild</string>
+    <string name="chat_sending_file">Datei wird gesendet…</string>
+    <string name="chat_file_too_big">Datei zu groß (max. 2 MB).</string>
+    <string name="chat_reply">Antworten</string>
+    <string name="chat_message_options">Nachricht</string>
+    <string name="seen_now">Gerade gesehen</string>
+    <string name="seen_minutes">Vor %1$d Min. gesehen</string>
+    <string name="seen_hours">Vor %1$d Std. gesehen</string>
 </resources>
