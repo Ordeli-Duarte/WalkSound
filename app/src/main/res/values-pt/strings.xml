@@ -324,4 +324,15 @@
     <string name="source_youtube_hint">A busca mostra só músicas. Para baixar o áudio de um vídeo normal, cole o link dele.</string>
     <string name="import_not_music">Este link não parece ser uma música. Escolha a fonte YouTube para usá-lo.</string>
     <string name="playlist_already">Já está nesta playlist</string>
+    <string name="order_edit">Editar ordem</string>
+    <string name="order_save">Salvar</string>
+    <string name="share_playlist">Compartilhar playlist</string>
+    <string name="share_no_contacts">Você ainda não tem contatos.</string>
+    <string name="share_sent">Playlist enviada</string>
+    <string name="cover_change">Mudar capa</string>
+    <string name="cover_gallery">Foto da galeria</string>
+    <string name="cover_camera">Tirar uma foto</string>
+    <string name="cover_song">Capa de uma música desta playlist</string>
+    <string name="cover_remove">Usar capa padrão</string>
+    <string name="ascii_off">Capa</string>
 </resources>

@@ -428,6 +428,19 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
         if (clean.isNotEmpty()) send(Content.Text(clean.take(2000)))
     }
 
+    /** Envia uma playlist a um contato, direto da tela da playlist. */
+    fun sharePlaylistTo(chat: ChatSummary, playlist: Playlist, onResult: (Boolean) -> Unit) {
+        viewModelScope.launch {
+            try {
+                ChatRepository.send(chat.chatId, chat.otherId, Content.PlaylistShare(playlist.name, playlist.tracks), timerOf(chat.chatId))
+                onResult(true)
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+                onResult(false)
+            }
+        }
+    }
+
     fun shareSong(track: Track) = send(Content.Song(track))
 
     fun sharePlaylist(playlist: Playlist) = send(Content.PlaylistShare(playlist.name, playlist.tracks))

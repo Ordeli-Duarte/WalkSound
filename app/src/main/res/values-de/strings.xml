@@ -324,4 +324,15 @@
     <string name="source_youtube_hint">Die Suche zeigt nur Musik. Um den Ton eines normalen Videos herunterzuladen, füge den Link ein.</string>
     <string name="import_not_music">Dieser Link scheint kein Musiktitel zu sein. Wähle YouTube als Quelle, um ihn zu nutzen.</string>
     <string name="playlist_already">Bereits in dieser Playlist</string>
+    <string name="order_edit">Reihenfolge bearbeiten</string>
+    <string name="order_save">Speichern</string>
+    <string name="share_playlist">Playlist teilen</string>
+    <string name="share_no_contacts">Du hast noch keine Kontakte.</string>
+    <string name="share_sent">Playlist gesendet</string>
+    <string name="cover_change">Cover ändern</string>
+    <string name="cover_gallery">Foto aus der Galerie</string>
+    <string name="cover_camera">Foto aufnehmen</string>
+    <string name="cover_song">Cover eines Titels dieser Playlist</string>
+    <string name="cover_remove">Standardcover verwenden</string>
+    <string name="ascii_off">Cover</string>
 </resources>

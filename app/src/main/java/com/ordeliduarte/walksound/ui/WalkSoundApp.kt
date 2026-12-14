@@ -81,7 +81,8 @@ fun WalkSoundApp(
         // Protege a tela (sem capturas nem miniatura nos "recentes") no chat e quando o bloqueio está ligado
         val activity = LocalContext.current.findActivity()
         val inChat = tab == Tab.Conversas || page == SettingsPage.Privacy || stack.lastOrNull() is Detail.Chat
-        val secure = settings.appLock || inChat
+        // No chat o print é liberado; a tela de privacidade (chave de acesso) continua protegida
+        val secure = page == SettingsPage.Privacy || (settings.appLock && !inChat)
         LaunchedEffect(secure) {
             activity?.window?.let { window ->
                 if (secure) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
@@ -129,7 +130,7 @@ fun WalkSoundApp(
                         )
                     } else if (stack.isNotEmpty()) {
                         when (val detail = stack.last()) {
-                            is Detail.PlaylistPage -> PlaylistPage(vm, detail.id) { stack = stack.dropLast(1) }
+                            is Detail.PlaylistPage -> PlaylistPage(vm, chat, detail.id) { stack = stack.dropLast(1) }
                             Detail.Downloaded -> DownloadedPage(vm) { stack = stack.dropLast(1) }
                             is Detail.Artist -> ArtistPage(
                                 vm = vm,

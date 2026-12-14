@@ -1,5 +1,6 @@
 package com.ordeliduarte.walksound.ui
 
+import androidx.compose.ui.platform.LocalContext
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -134,6 +135,8 @@ fun FullPlayer(vm: PlayerViewModel, onClose: () -> Unit, onOpenArtist: (String) 
     var showQueue by remember { mutableStateOf(false) }
     var lyricsExpanded by remember { mutableStateOf(false) }
     val scrollState = rememberScrollState()
+    val context = LocalContext.current
+    var asciiCols by remember { mutableStateOf(AsciiPrefs.load(context)) }
     var addTarget by remember { mutableStateOf<Track?>(null) }
     var dragging by remember { mutableStateOf(false) }
     var dragValue by remember { mutableFloatStateOf(0f) }
@@ -175,16 +178,29 @@ fun FullPlayer(vm: PlayerViewModel, onClose: () -> Unit, onOpenArtist: (String) 
             }
             Spacer(Modifier.height(8.dp))
 
-            // Capa em alta qualidade
-            AsyncImage(
-                model = ImageUrls.large(vm.artwork),
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .size(coverSize)
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(MaterialTheme.colorScheme.surfaceVariant)
-            )
+            // Capa em alta qualidade, ou desenhada em ASCII
+            if (asciiCols > 0) {
+                AsciiCover(
+                    model = ImageUrls.large(vm.artwork),
+                    cols = asciiCols,
+                    modifier = Modifier.size(coverSize).clip(RoundedCornerShape(16.dp))
+                )
+            } else {
+                AsyncImage(
+                    model = ImageUrls.large(vm.artwork),
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .size(coverSize)
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(MaterialTheme.colorScheme.surfaceVariant)
+                )
+            }
+            Spacer(Modifier.height(8.dp))
+            AsciiChips(asciiCols) {
+                asciiCols = it
+                AsciiPrefs.save(context, it)
+            }
             Spacer(Modifier.height(20.dp))
 
             Text(

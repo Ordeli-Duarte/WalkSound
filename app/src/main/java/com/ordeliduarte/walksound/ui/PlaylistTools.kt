@@ -262,3 +262,16 @@ fun AddDownloadedDialog(vm: PlayerViewModel, existing: List<Track>, onAdd: (List
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } }
     )
 }
+
+/** A ordem só muda depois de tocar em "Editar ordem", para não arrastar sem querer. */
+@Composable
+fun OrderEditBar(editing: Boolean, onEdit: () -> Unit, onSave: () -> Unit, onCancel: () -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
+        if (editing) {
+            TextButton(onClick = onSave) { Text(stringResource(R.string.order_save)) }
+            TextButton(onClick = onCancel) { Text(stringResource(R.string.cancel)) }
+        } else {
+            TextButton(onClick = onEdit) { Text(stringResource(R.string.order_edit)) }
+        }
+    }
+}

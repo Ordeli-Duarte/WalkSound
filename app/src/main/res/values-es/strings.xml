@@ -325,4 +325,15 @@
     <string name="source_youtube_hint">La búsqueda muestra solo canciones. Para descargar el audio de un video normal, pega su enlace.</string>
     <string name="import_not_music">Este enlace no parece ser una canción. Elige la fuente YouTube para usarlo.</string>
     <string name="playlist_already">Ya está en esta lista</string>
+    <string name="order_edit">Editar orden</string>
+    <string name="order_save">Guardar</string>
+    <string name="share_playlist">Compartir lista</string>
+    <string name="share_no_contacts">Aún no tienes contactos.</string>
+    <string name="share_sent">Lista enviada</string>
+    <string name="cover_change">Cambiar portada</string>
+    <string name="cover_gallery">Foto de la galería</string>
+    <string name="cover_camera">Hacer una foto</string>
+    <string name="cover_song">Portada de una canción de esta lista</string>
+    <string name="cover_remove">Usar portada predeterminada</string>
+    <string name="ascii_off">Portada</string>
 </resources>

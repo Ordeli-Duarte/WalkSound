@@ -1,5 +1,8 @@
 package com.ordeliduarte.walksound.ui
 
+import com.ordeliduarte.walksound.chat.ChatViewModel
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.zIndex
@@ -140,7 +143,7 @@ private fun draggedModifier(state: ReorderState, url: String): Modifier =
 // ---------- Playlist ----------
 
 @Composable
-fun PlaylistPage(vm: PlayerViewModel, id: String, onBack: () -> Unit) {
+fun PlaylistPage(vm: PlayerViewModel, chat: ChatViewModel, id: String, onBack: () -> Unit) {
     val playlist = vm.playlists.firstOrNull { it.id == id }
     if (playlist == null) {
         LaunchedEffect(Unit) { onBack() }
@@ -152,11 +155,15 @@ fun PlaylistPage(vm: PlayerViewModel, id: String, onBack: () -> Unit) {
     var addTarget by remember { mutableStateOf<Track?>(null) }
     var query by remember { mutableStateOf("") }
     var adding by remember { mutableStateOf(false) }
+    var editing by remember { mutableStateOf(false) }
+    var sharing by remember { mutableStateOf(false) }
+    var choosingCover by remember { mutableStateOf(false) }
+    val context = LocalContext.current
     val sort = PlaylistSort.from(playlist.sort)
     val tracks = remember(playlist.tracks, sort, vm.plays) {
         sortTracks(playlist.tracks, sort, playlist.addedAt, vm.plays.associate { it.url to it.lastPlayed })
     }
-    val canDrag = sort == PlaylistSort.Custom && query.isBlank()
+    val canDrag = editing && sort == PlaylistSort.Custom && query.isBlank()
     val reorder = rememberReorderState(tracks)
     val shown = if (canDrag) reorder.order else tracks.matching(query)
     val listState = rememberLazyListState()
@@ -164,6 +171,9 @@ fun PlaylistPage(vm: PlayerViewModel, id: String, onBack: () -> Unit) {
 
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         DetailTopBar(onBack) {
+            IconButton(onClick = { sharing = true }) {
+                Icon(Icons.Default.Share, contentDescription = stringResource(R.string.share_playlist))
+            }
             Box {
                 IconButton(onClick = { menu = true }) {
                     Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.menu_more))
@@ -190,6 +200,18 @@ fun PlaylistPage(vm: PlayerViewModel, id: String, onBack: () -> Unit) {
         LazyColumn(Modifier.fillMaxSize(), state = listState) {
             item {
                 Column(Modifier.padding(horizontal = 16.dp)) {
+                    // Toque na capa para escolher outra
+                    AsyncImage(
+                        model = PlaylistCovers.uri(context, id) ?: playlist.tracks.firstOrNull()?.thumbnail,
+                        contentDescription = stringResource(R.string.cover_change),
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .size(160.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(MaterialTheme.colorScheme.surfaceVariant)
+                            .clickable { choosingCover = true }
+                    )
+                    TextButton(onClick = { choosingCover = true }) { Text(stringResource(R.string.cover_change)) }
                     Text(playlist.name, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                     Text(
                         songsCountText(tracks.size),
@@ -206,7 +228,26 @@ fun PlaylistPage(vm: PlayerViewModel, id: String, onBack: () -> Unit) {
                 }
             }
             item {
-                PlaylistToolbar(query, { query = it }, sort) { vm.setPlaylistSort(id, it.key) }
+                PlaylistToolbar(query, { query = it }, sort) {
+                    editing = false
+                    vm.setPlaylistSort(id, it.key)
+                }
+            }
+            if (sort == PlaylistSort.Custom && query.isBlank() && tracks.size > 1) {
+                item {
+                    OrderEditBar(
+                        editing = editing,
+                        onEdit = { editing = true },
+                        onSave = {
+                            vm.reorderPlaylist(id, reorder.order.map { it.url })
+                            editing = false
+                        },
+                        onCancel = {
+                            reorder.order = tracks
+                            editing = false
+                        }
+                    )
+                }
             }
             if (tracks.isEmpty()) {
                 item {
@@ -231,7 +272,7 @@ fun PlaylistPage(vm: PlayerViewModel, id: String, onBack: () -> Unit) {
                     modifier = draggedModifier(reorder, track.url),
                     playing = track.url == vm.currentId,
                     dragHandle = if (canDrag) {
-                        { DragHandle(track.url, reorder, listState) { vm.reorderPlaylist(id, it) } }
+                        { DragHandle(track.url, reorder, listState) {} }
                     } else null
                 )
             }
@@ -239,6 +280,8 @@ fun PlaylistPage(vm: PlayerViewModel, id: String, onBack: () -> Unit) {
     }
 
     AddToPlaylistDialog(vm, addTarget) { addTarget = null }
+    CoverDialog(playlist, choosingCover) { choosingCover = false }
+    if (sharing) SharePlaylistDialog(chat, playlist) { sharing = false }
     if (adding) {
         AddDownloadedDialog(
             vm = vm,
@@ -287,6 +330,7 @@ fun PlaylistPage(vm: PlayerViewModel, id: String, onBack: () -> Unit) {
 @Composable
 fun DownloadedPage(vm: PlayerViewModel, onBack: () -> Unit) {
     var query by remember { mutableStateOf("") }
+    var editing by remember { mutableStateOf(false) }
     val sort = PlaylistSort.from(vm.downloadedSort)
     val tracks = remember(vm.downloads, sort, vm.downloadedOrder, vm.plays) {
         val done = vm.downloads.filter { it.isDone }.sortedByDescending { it.addedAt }
@@ -295,7 +339,7 @@ fun DownloadedPage(vm: PlayerViewModel, onBack: () -> Unit) {
         val base = done.map { it.toTrack() }.sortedBy { position[it.url] ?: -1 }
         sortTracks(base, sort, done.associate { it.url to it.addedAt }, vm.plays.associate { it.url to it.lastPlayed })
     }
-    val canDrag = sort == PlaylistSort.Custom && query.isBlank()
+    val canDrag = editing && sort == PlaylistSort.Custom && query.isBlank()
     val reorder = rememberReorderState(tracks)
     val shown = if (canDrag) reorder.order else tracks.matching(query)
     val listState = rememberLazyListState()
@@ -320,7 +364,26 @@ fun DownloadedPage(vm: PlayerViewModel, onBack: () -> Unit) {
             }
             item { HeaderActions(vm, shown) }
             item {
-                PlaylistToolbar(query, { query = it }, sort) { vm.updateDownloadedSort(it.key) }
+                PlaylistToolbar(query, { query = it }, sort) {
+                    editing = false
+                    vm.updateDownloadedSort(it.key)
+                }
+            }
+            if (sort == PlaylistSort.Custom && query.isBlank() && tracks.size > 1) {
+                item {
+                    OrderEditBar(
+                        editing = editing,
+                        onEdit = { editing = true },
+                        onSave = {
+                            vm.reorderDownloaded(reorder.order.map { it.url })
+                            editing = false
+                        },
+                        onCancel = {
+                            reorder.order = tracks
+                            editing = false
+                        }
+                    )
+                }
             }
             if (tracks.isEmpty()) {
                 item {
@@ -342,7 +405,7 @@ fun DownloadedPage(vm: PlayerViewModel, onBack: () -> Unit) {
                     modifier = draggedModifier(reorder, track.url),
                     playing = track.url == vm.currentId,
                     dragHandle = if (canDrag) {
-                        { DragHandle(track.url, reorder, listState) { vm.reorderDownloaded(it) } }
+                        { DragHandle(track.url, reorder, listState) {} }
                     } else null
                 )
             }

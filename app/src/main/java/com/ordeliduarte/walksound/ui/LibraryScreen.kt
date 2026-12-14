@@ -1,5 +1,6 @@
 package com.ordeliduarte.walksound.ui
 
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -79,7 +80,7 @@ fun LibraryScreen(
             }
             items(vm.playlists, key = { it.id }) { playlist ->
                 LibraryRow(
-                    cover = playlist.tracks.firstOrNull()?.thumbnail,
+                    cover = PlaylistCovers.uri(LocalContext.current, playlist.id) ?: playlist.tracks.firstOrNull()?.thumbnail,
                     fallback = Icons.Default.MusicNote,
                     title = playlist.name,
                     subtitle = songsCountText(playlist.tracks.size),

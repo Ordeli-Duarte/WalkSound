@@ -326,4 +326,15 @@
     <string name="source_youtube_hint">Поиск показывает только музыку. Чтобы скачать звук обычного видео, вставьте ссылку на него.</string>
     <string name="import_not_music">Эта ссылка не похожа на песню. Выберите источник YouTube, чтобы использовать её.</string>
     <string name="playlist_already">Уже в этом плейлисте</string>
+    <string name="order_edit">Изменить порядок</string>
+    <string name="order_save">Сохранить</string>
+    <string name="share_playlist">Поделиться плейлистом</string>
+    <string name="share_no_contacts">У вас пока нет контактов.</string>
+    <string name="share_sent">Плейлист отправлен</string>
+    <string name="cover_change">Сменить обложку</string>
+    <string name="cover_gallery">Фото из галереи</string>
+    <string name="cover_camera">Сделать фото</string>
+    <string name="cover_song">Обложка песни из плейлиста</string>
+    <string name="cover_remove">Обложка по умолчанию</string>
+    <string name="ascii_off">Обложка</string>
 </resources>

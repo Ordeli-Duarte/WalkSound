@@ -325,4 +325,15 @@
     <string name="source_youtube_hint">La recherche n’affiche que des chansons. Pour télécharger l’audio d’une vidéo ordinaire, collez son lien.</string>
     <string name="import_not_music">Ce lien ne semble pas être une chanson. Choisissez la source YouTube pour l’utiliser.</string>
     <string name="playlist_already">Déjà dans cette playlist</string>
+    <string name="order_edit">Modifier l’ordre</string>
+    <string name="order_save">Enregistrer</string>
+    <string name="share_playlist">Partager la playlist</string>
+    <string name="share_no_contacts">Vous n’avez pas encore de contacts.</string>
+    <string name="share_sent">Playlist envoyée</string>
+    <string name="cover_change">Changer la pochette</string>
+    <string name="cover_gallery">Photo de la galerie</string>
+    <string name="cover_camera">Prendre une photo</string>
+    <string name="cover_song">Pochette d’un titre de cette playlist</string>
+    <string name="cover_remove">Pochette par défaut</string>
+    <string name="ascii_off">Pochette</string>
 </resources>
