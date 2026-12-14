@@ -53,6 +53,7 @@ import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -446,22 +447,33 @@ fun ChatScreen(chat: ChatViewModel, vm: PlayerViewModel, summary: ChatSummary, o
     var timerDialog by remember { mutableStateOf(false) }
     var selected by remember { mutableStateOf<UiMessage?>(null) }
     var profileDialog by remember { mutableStateOf(false) }
+    var searching by remember { mutableStateOf(false) }
+    var search by remember { mutableStateOf("") }
     var replyTo by remember { mutableStateOf<String?>(null) }
-    var savingId by remember { mutableStateOf<String?>(null) }
+    var saving by remember { mutableStateOf<File?>(null) }
     val context = LocalContext.current
     val filePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) chat.sendFile(uri)
     }
     val fileSaver = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
-        val bytes = savingId?.let { chat.fileBytes(it) }
-        if (uri != null && bytes != null) {
+        val source = saving
+        if (uri != null && source != null) {
             try {
-                context.contentResolver.openOutputStream(uri)?.use { it.write(bytes) }
+                context.contentResolver.openOutputStream(uri)?.use { out -> source.inputStream().use { it.copyTo(out) } }
             } catch (e: Exception) {
                 Toast.makeText(context, R.string.chat_error, Toast.LENGTH_SHORT).show()
             }
         }
     }
+    val save: (UiMessage) -> Unit = { message ->
+        val part = message.content as? Content.FilePart
+        if (part != null && message.file != null) {
+            saving = message.file
+            fileSaver.launch(part.name.replace('/', '_'))
+        }
+    }
+    val shownMessages = if (!searching || search.isBlank()) chat.messages
+    else chat.messages.filter { searchText(it.content).contains(search.trim(), ignoreCase = true) }
     var sharePhoto by remember { mutableStateOf(false) }
     val photoPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) chat.setWallpaperPhoto(uri, sharePhoto)
@@ -492,6 +504,9 @@ fun ChatScreen(chat: ChatViewModel, vm: PlayerViewModel, summary: ChatSummary, o
                 PeerAvatar(chat, current.otherId, 36.dp, Modifier.clickable { profileDialog = true })
                 Spacer(Modifier.width(10.dp))
                 Text(name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                IconButton(onClick = { searching = !searching; search = "" }) {
+                    Icon(Icons.Default.Search, contentDescription = stringResource(R.string.chat_search))
+                }
                 Box {
                     IconButton(onClick = { menu = true }) {
                         Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.menu_more))
@@ -509,10 +524,20 @@ fun ChatScreen(chat: ChatViewModel, vm: PlayerViewModel, summary: ChatSummary, o
             }
         }
 
+        if (searching) {
+            OutlinedTextField(
+                value = search,
+                onValueChange = { search = it },
+                singleLine = true,
+                placeholder = { Text(stringResource(R.string.chat_search)) },
+                modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).padding(8.dp)
+            )
+        }
+
         // Mensagens
         val listState = rememberLazyListState()
         LaunchedEffect(chat.messages.lastOrNull()?.id) {
-            if (chat.messages.isNotEmpty()) listState.animateScrollToItem(chat.messages.lastIndex)
+            if (chat.messages.isNotEmpty() && !searching) listState.scrollToItem(chat.messages.lastIndex)
         }
         LazyColumn(
             state = listState,
@@ -520,14 +545,11 @@ fun ChatScreen(chat: ChatViewModel, vm: PlayerViewModel, summary: ChatSummary, o
             contentPadding = PaddingValues(12.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            items(chat.messages, key = { it.id }) { message ->
+            items(shownMessages, key = { it.id }) { message ->
                 val content = message.content
                 if (content is Content.FilePart) {
                     Bubble(message, { selected = message }) {
-                        FileCard(chat, message.id, content) {
-                            savingId = message.id
-                            fileSaver.launch(content.name.replace('/', '_'))
-                        }
+                        FileCard(chat, message, content) { save(message) }
                     }
                 } else {
                     MessageItem(message, vm, onLongPress = { selected = message })
@@ -624,7 +646,7 @@ fun ChatScreen(chat: ChatViewModel, vm: PlayerViewModel, summary: ChatSummary, o
 
     // ---------- Diálogos ----------
     if (profileDialog) {
-        ProfileDialog(chat, current.otherId) { profileDialog = false }
+        ProfileScreen(chat, current.chatId, current.otherId, onSave = save) { profileDialog = false }
     }
     selected?.let { message ->
         DeleteMessageDialog(
@@ -790,7 +812,7 @@ private fun MessageItem(message: UiMessage, vm: PlayerViewModel, onLongPress: ()
         }
         is Content.Background -> SystemLine(stringResource(R.string.chat_bg_changed))
         // Não aparecem na conversa (o ViewModel já filtra)
-        is Content.Profile, is Content.Wallpaper, is Content.Read, is Content.FilePart -> Unit
+        is Content.Profile, is Content.Wallpaper, is Content.Read, is Content.Delete, is Content.FilePart -> Unit
         is Content.Timer -> SystemLine(
             if (content.seconds > 0) stringResource(R.string.chat_temporary_on, timerLabel(content.seconds))
             else stringResource(R.string.chat_temporary_off)
@@ -1083,7 +1105,7 @@ private fun LocalPhoto(file: File, version: Int, modifier: Modifier) {
 }
 
 @Composable
-private fun PeerAvatar(chat: ChatViewModel, otherId: String, size: Dp, modifier: Modifier = Modifier) {
+fun PeerAvatar(chat: ChatViewModel, otherId: String, size: Dp, modifier: Modifier = Modifier) {
     val file = chat.peerPhotoFile(otherId)
     Box(
         modifier = modifier.size(size).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant),
@@ -1094,47 +1116,34 @@ private fun PeerAvatar(chat: ChatViewModel, otherId: String, size: Dp, modifier:
     }
 }
 
-/** Perfil do amigo: foto, apelido, nome e ID. */
-@Composable
-private fun ProfileDialog(chat: ChatViewModel, otherId: String, onDismiss: () -> Unit) {
-    val unset = stringResource(R.string.chat_profile_unset)
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.settings_profile)) },
-        text = {
-            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                PeerAvatar(chat, otherId, 160.dp)
-                Spacer(Modifier.height(16.dp))
-                Text(stringResource(R.string.chat_nickname) + ": " + (chat.nicknames[otherId] ?: unset))
-                Text(stringResource(R.string.chat_profile_name, chat.peerNames[otherId] ?: unset))
-                Text("ID: " + Crypto.formatId(otherId), fontFamily = FontFamily.Monospace)
-            }
-        },
-        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.player_close)) } }
-    )
-}
-
 /** Imagem aparece na conversa; qualquer arquivo pode ser salvo no celular. */
 @Composable
-private fun FileCard(chat: ChatViewModel, messageId: String, file: Content.FilePart, onSave: () -> Unit) {
-    val (received, total) = chat.fileProgress(messageId)
-    val complete = received >= total
-    if (complete && file.mime.startsWith("image/")) {
-        val image = remember(messageId) { chat.fileBytes(messageId)?.let { java.nio.ByteBuffer.wrap(it) } }
+private fun FileCard(chat: ChatViewModel, message: UiMessage, part: Content.FilePart, onSave: () -> Unit) {
+    val file = message.file
+    if (file != null && part.mime.startsWith("image/")) {
         AsyncImage(
-            model = image,
-            contentDescription = file.name,
+            model = file,
+            contentDescription = part.name,
             contentScale = ContentScale.FillWidth,
             modifier = Modifier.widthIn(max = 260.dp).heightIn(max = 320.dp)
         )
     } else {
-        Text("📎 " + file.name, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Text("📎 " + part.name, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
-    if (complete) {
+    if (file != null) {
         TextButton(onClick = onSave) { Text(stringResource(R.string.order_save)) }
     } else {
+        val (received, total) = chat.fileProgress(message.id)
         Text("$received / $total", style = MaterialTheme.typography.bodySmall)
     }
+}
+
+private fun searchText(content: Content?): String = when (content) {
+    is Content.Text -> content.text
+    is Content.Song -> content.track.title + " " + content.track.artist
+    is Content.PlaylistShare -> content.name
+    is Content.FilePart -> content.name
+    else -> ""
 }
 
 @Composable

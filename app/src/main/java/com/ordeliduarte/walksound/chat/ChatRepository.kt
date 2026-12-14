@@ -281,7 +281,7 @@ object ChatRepository {
 
     fun listenMessages(chatId: String, onChange: (List<RawMessage>) -> Unit): ListenerRegistration =
         db().collection("chats").document(chatId).collection("messages")
-            .orderBy("ts").limitToLast(200)
+            .orderBy("ts")
             .addSnapshotListener { snap, _ ->
                 if (snap != null) {
                     onChange(snap.documents.mapNotNull { toRaw(it) })
@@ -335,6 +335,7 @@ object ChatRepository {
 
     /** Abre uma mensagem recebida (ou enviada por você). Devolve null se não for possível. */
     fun open(chatId: String, raw: RawMessage): Content? {
+        if (raw.meta.isNotEmpty()) return ChatCodec.decode(raw.meta)
         val me = myId() ?: return null
         val privateKey = SecureStore.get("priv") ?: return null
         val box = raw.box[me] ?: return null

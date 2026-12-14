@@ -340,7 +340,7 @@
     <string name="notif_new_message">Nouveau message</string>
     <string name="chat_send_file">Fichier ou image</string>
     <string name="chat_sending_file">Envoi du fichier…</string>
-    <string name="chat_file_too_big">Fichier trop volumineux (max. 2 Mo).</string>
+    <string name="chat_file_too_big">Fichier trop volumineux (max. 10 Mo).</string>
     <string name="chat_reply">Répondre</string>
     <string name="chat_message_options">Message</string>
     <string name="seen_now">Vu à l’instant</string>
@@ -348,4 +348,15 @@
     <string name="seen_hours">Vu il y a %1$d h</string>
     <string name="duration_hours">%1$d h %2$d min</string>
     <string name="duration_minutes">%1$d min</string>
+    <string name="chat_search">Rechercher dans la discussion</string>
+    <string name="notif_title">Notifications</string>
+    <string name="notif_mute">Mettre en sourdine</string>
+    <string name="notif_vibrate">Vibrer</string>
+    <string name="notif_sound">Son de notification</string>
+    <string name="chat_clear">Effacer l’historique de ce téléphone</string>
+    <string name="chat_clear_text">Les messages et fichiers de cette discussion seront effacés de ce téléphone uniquement. Action irréversible.</string>
+    <string name="tab_media">Médias</string>
+    <string name="tab_links">Liens</string>
+    <string name="tab_docs">Documents</string>
+    <string name="tab_empty">Rien pour le moment.</string>
 </resources>

@@ -340,7 +340,7 @@
     <string name="notif_new_message">New message</string>
     <string name="chat_send_file">File or image</string>
     <string name="chat_sending_file">Sending file…</string>
-    <string name="chat_file_too_big">File too large (max. 2 MB).</string>
+    <string name="chat_file_too_big">File too large (max. 10 MB).</string>
     <string name="chat_reply">Reply</string>
     <string name="chat_message_options">Message</string>
     <string name="seen_now">Seen just now</string>
@@ -348,4 +348,15 @@
     <string name="seen_hours">Seen %1$d h ago</string>
     <string name="duration_hours">%1$d h %2$d min</string>
     <string name="duration_minutes">%1$d min</string>
+    <string name="chat_search">Search in chat</string>
+    <string name="notif_title">Notifications</string>
+    <string name="notif_mute">Mute</string>
+    <string name="notif_vibrate">Vibrate</string>
+    <string name="notif_sound">Notification sound</string>
+    <string name="chat_clear">Clear history on this phone</string>
+    <string name="chat_clear_text">Messages and files of this chat will be erased from this phone only. This cannot be undone.</string>
+    <string name="tab_media">Media</string>
+    <string name="tab_links">Links</string>
+    <string name="tab_docs">Documents</string>
+    <string name="tab_empty">Nothing here yet.</string>
 </resources>

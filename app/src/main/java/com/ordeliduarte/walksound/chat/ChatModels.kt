@@ -27,7 +27,9 @@ class RawMessage(
     val from: String,
     val tsMs: Long,
     val box: Map<String, String>,
-    val expireMs: Long
+    val expireMs: Long,
+    /** Só no histórico local: descrição de um arquivo já montado no aparelho. */
+    val meta: String = ""
 )
 
 /** O que uma mensagem pode conter (depois de aberta). */
@@ -42,6 +44,8 @@ sealed interface Content {
     data class Timer(val seconds: Long) : Content
     /** Visto: li tudo até este horário. */
     data class Read(val upTo: Long) : Content
+    /** Apagar para todos: some também do histórico do outro aparelho. */
+    data class Delete(val ids: List<String>, val fileId: String) : Content
     /** Pedaço de um arquivo (mensagens têm tamanho limitado). */
     data class FilePart(
         val fileId: String,
@@ -63,7 +67,9 @@ data class UiMessage(
     val fromMe: Boolean,
     val tsMs: Long,
     val content: Content?,
-    val temporary: Boolean = false
+    val temporary: Boolean = false,
+    /** Arquivo completo, já guardado no aparelho. */
+    val file: java.io.File? = null
 )
 
 object ChatCodec {
@@ -92,6 +98,7 @@ object ChatCodec {
             is Content.CollabCreate -> o.put("t", "ccreate").put("p", content.pid).put("n", content.name)
             is Content.CollabAdd -> o.put("t", "cadd").put("p", content.pid).put("k", trackJson(content.track))
             is Content.Background -> o.put("t", "bg").put("s", content.style)
+            is Content.Delete -> o.put("t", "del").put("ids", org.json.JSONArray(content.ids)).put("f", content.fileId)
             is Content.Read -> o.put("t", "read").put("u", content.upTo)
             is Content.FilePart -> o.put("t", "file").put("id", content.fileId).put("n", content.name)
                 .put("m", content.mime).put("i", content.index).put("c", content.total).put("d", content.data)
@@ -114,6 +121,9 @@ object ChatCodec {
             "ccreate" -> Content.CollabCreate(o.getString("p"), o.optString("n", ""))
             "cadd" -> Content.CollabAdd(o.getString("p"), trackFrom(o.getJSONObject("k")))
             "bg" -> Content.Background(o.getString("s"))
+            "del" -> o.getJSONArray("ids").let { a ->
+                Content.Delete(List(a.length()) { a.getString(it) }, o.optString("f", ""))
+            }
             "read" -> Content.Read(o.getLong("u"))
             "file" -> Content.FilePart(
                 o.getString("id"), o.getString("n").take(80), o.getString("m"),

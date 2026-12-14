@@ -339,7 +339,7 @@
     <string name="notif_new_message">Neue Nachricht</string>
     <string name="chat_send_file">Datei oder Bild</string>
     <string name="chat_sending_file">Datei wird gesendet…</string>
-    <string name="chat_file_too_big">Datei zu groß (max. 2 MB).</string>
+    <string name="chat_file_too_big">Datei zu groß (max. 10 MB).</string>
     <string name="chat_reply">Antworten</string>
     <string name="chat_message_options">Nachricht</string>
     <string name="seen_now">Gerade gesehen</string>
@@ -347,4 +347,15 @@
     <string name="seen_hours">Vor %1$d Std. gesehen</string>
     <string name="duration_hours">%1$d Std. %2$d Min.</string>
     <string name="duration_minutes">%1$d Min.</string>
+    <string name="chat_search">Im Chat suchen</string>
+    <string name="notif_title">Benachrichtigungen</string>
+    <string name="notif_mute">Stumm</string>
+    <string name="notif_vibrate">Vibrieren</string>
+    <string name="notif_sound">Benachrichtigungston</string>
+    <string name="chat_clear">Verlauf auf diesem Handy löschen</string>
+    <string name="chat_clear_text">Nachrichten und Dateien dieses Chats werden nur von diesem Handy gelöscht. Das kann nicht rückgängig gemacht werden.</string>
+    <string name="tab_media">Medien</string>
+    <string name="tab_links">Links</string>
+    <string name="tab_docs">Dokumente</string>
+    <string name="tab_empty">Noch nichts hier.</string>
 </resources>

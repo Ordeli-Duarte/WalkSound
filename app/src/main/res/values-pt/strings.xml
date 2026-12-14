@@ -339,7 +339,7 @@
     <string name="notif_new_message">Nova mensagem</string>
     <string name="chat_send_file">Arquivo ou imagem</string>
     <string name="chat_sending_file">Enviando arquivo…</string>
-    <string name="chat_file_too_big">Arquivo grande demais (máx. 2 MB).</string>
+    <string name="chat_file_too_big">Arquivo grande demais (máx. 10 MB).</string>
     <string name="chat_reply">Responder</string>
     <string name="chat_message_options">Mensagem</string>
     <string name="seen_now">Visto agora mesmo</string>
@@ -347,4 +347,15 @@
     <string name="seen_hours">Visto há %1$d h</string>
     <string name="duration_hours">%1$d h %2$d min</string>
     <string name="duration_minutes">%1$d min</string>
+    <string name="chat_search">Pesquisar na conversa</string>
+    <string name="notif_title">Notificações</string>
+    <string name="notif_mute">Silenciar</string>
+    <string name="notif_vibrate">Vibrar</string>
+    <string name="notif_sound">Som da notificação</string>
+    <string name="chat_clear">Limpar histórico deste celular</string>
+    <string name="chat_clear_text">As mensagens e os arquivos desta conversa serão apagados só deste celular. Não dá para desfazer.</string>
+    <string name="tab_media">Mídia</string>
+    <string name="tab_links">Links</string>
+    <string name="tab_docs">Documentos</string>
+    <string name="tab_empty">Nada por aqui ainda.</string>
 </resources>

@@ -341,7 +341,7 @@
     <string name="notif_new_message">Новое сообщение</string>
     <string name="chat_send_file">Файл или изображение</string>
     <string name="chat_sending_file">Отправка файла…</string>
-    <string name="chat_file_too_big">Файл слишком большой (макс. 2 МБ).</string>
+    <string name="chat_file_too_big">Файл слишком большой (макс. 10 МБ).</string>
     <string name="chat_reply">Ответить</string>
     <string name="chat_message_options">Сообщение</string>
     <string name="seen_now">Просмотрено только что</string>
@@ -349,4 +349,15 @@
     <string name="seen_hours">Просмотрено %1$d ч назад</string>
     <string name="duration_hours">%1$d ч %2$d мин</string>
     <string name="duration_minutes">%1$d мин</string>
+    <string name="chat_search">Поиск в чате</string>
+    <string name="notif_title">Уведомления</string>
+    <string name="notif_mute">Без звука</string>
+    <string name="notif_vibrate">Вибрация</string>
+    <string name="notif_sound">Звук уведомления</string>
+    <string name="chat_clear">Очистить историю на этом телефоне</string>
+    <string name="chat_clear_text">Сообщения и файлы этого чата будут удалены только с этого телефона. Это нельзя отменить.</string>
+    <string name="tab_media">Медиа</string>
+    <string name="tab_links">Ссылки</string>
+    <string name="tab_docs">Документы</string>
+    <string name="tab_empty">Пока ничего нет.</string>
 </resources>

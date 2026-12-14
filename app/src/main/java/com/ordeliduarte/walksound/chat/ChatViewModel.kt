@@ -82,6 +82,7 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
     var sendingFile by mutableStateOf(false)
         private set
     private var fileParts by mutableStateOf<Map<String, List<Pair<String, Content.FilePart>>>>(emptyMap())
+    private val assembling = HashSet<String>()
     private val watchers = HashMap<String, ListenerRegistration>()
     private val watchCache = HashMap<String, Content?>()
 
@@ -114,6 +115,7 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
             watchers[chat.chatId] = ChatRepository.listenMessages(chat.chatId) { raws ->
                 val viewing = ChatAlerts.visible && current?.chatId == chat.chatId
                 if (viewing) raws.lastOrNull()?.let { ChatAlerts.markRead(app, chat.chatId, it.tsMs) }
+                ChatArchive.merge(app, chat.chatId, raws)
                 unread = unread + (chat.chatId to ChatAlerts.check(app, chat, me, raws, watchCache))
             }
         }
@@ -243,6 +245,7 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
                 ChatAlerts.cancel(getApplication<Application>())
                 showTheirs = emptyMap()
                 ChatMedia.deleteAll(getApplication<Application>())
+                ChatArchive.forgetAll()
                 onDone()
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
@@ -313,7 +316,12 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
     private fun restartMessages() {
         val chat = current ?: return
         messagesListener?.remove()
-        messagesListener = ChatRepository.listenMessages(chat.chatId) { raws -> process(chat, raws) }
+        val app = getApplication<Application>()
+        // O histórico guardado aparece na hora, mesmo sem internet
+        process(chat, ChatArchive.merge(app, chat.chatId, emptyList()))
+        messagesListener = ChatRepository.listenMessages(chat.chatId) { raws ->
+            process(chat, ChatArchive.merge(app, chat.chatId, raws))
+        }
     }
 
     /** Abre as mensagens, aplica as que mudam playlists/fundo e atualiza a tela. */
@@ -324,17 +332,36 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
         lastRaws = raws
         val now = System.currentTimeMillis()
         val hidden = loadIds("hidden")
-        val (expired, alive) = raws.partition { it.expireMs <= now }
+        val app = getApplication<Application>()
+        // Só as temporárias vencem; o resto fica guardado para sempre
+        val (expired, alive) = raws.partition { it.expireMs <= now && ChatRepository.isTemporary(it) }
         var timer: Long? = null
         var profile: Pair<String, Content.Profile>? = null
         var read: Pair<Long, Long>? = null
         var latestIncoming = 0L
         val parts = HashMap<String, MutableList<Pair<String, Content.FilePart>>>()
-        val list = alive.mapNotNull { raw ->
-            // Guarda o que já foi decifrado (fotos são pesadas para abrir de novo)
-            val content = opened[raw.id] ?: ChatRepository.open(chat.chatId, raw)?.also { opened[raw.id] = it }
+        val contents = alive.associate { raw ->
+            raw.id to (opened[raw.id] ?: ChatRepository.open(chat.chatId, raw)
+                // o conteúdo dos pedaços não fica na memória
+                ?.let { if (it is Content.FilePart) it.copy(data = "") else it }
+                ?.also { opened[raw.id] = it })
+        }
+        val deletions = alive.mapNotNull { raw -> (contents[raw.id] as? Content.Delete)?.let { raw.from to it } }
+        val deleted = alive.filter { raw ->
+            val part = contents[raw.id] as? Content.FilePart
+            deletions.any { (from, d) -> raw.from == from && (raw.id in d.ids || (part != null && part.fileId == d.fileId)) }
+        }
+        deleted.forEach { raw ->
+            (contents[raw.id] as? Content.FilePart)?.let { ChatArchive.file(app, chat.chatId, raw.from, it.fileId).delete() }
+            ChatArchive.remove(app, chat.chatId, raw.id)
+        }
+        val gone = deleted.map { it.id }.toSet()
+        val list = alive.filter { it.id !in gone }.mapNotNull { raw ->
+            val content = contents[raw.id]
             val fromMe = raw.from == me
-            if (!fromMe && raw.id !in seen && content != null) {
+            val isControl = content is Content.CollabCreate || content is Content.CollabAdd ||
+                content is Content.Background || content is Content.Wallpaper
+            if (!fromMe && raw.id !in seen && isControl && content != null) {
                 applyControl(chat, content)
                 seen.add(raw.id)
                 changed = true
@@ -347,6 +374,7 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
             if (content is Content.Profile && !fromMe) profile = raw.id to content
             // Perfil e foto de fundo não aparecem como mensagens
             if (raw.id in hidden || content is Content.Profile || content is Content.Wallpaper || content is Content.Read ||
+                content is Content.Delete ||
                 (content is Content.FilePart && content.index != 0)
             ) null
             else UiMessage(raw.id, fromMe, raw.tsMs, content, ChatRepository.isTemporary(raw))
@@ -355,11 +383,16 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
         timer?.let { setTimerLocal(chat.chatId, it) }
         profile?.let { applyProfile(chat.otherId, it.first, it.second) }
         friendRead = read
+        parts.values.forEach { assemble(chat, it, me) }
         fileParts = parts.values.mapNotNull { group ->
             val first = group.firstOrNull { it.second.index == 0 } ?: return@mapNotNull null
             first.first to group.sortedBy { it.second.index }
         }.toMap()
-        messages = list
+        messages = list.map { message ->
+            val part = message.content as? Content.FilePart ?: return@map message
+            val from = if (message.fromMe) me else chat.otherId
+            message.copy(file = ChatArchive.file(app, chat.chatId, from, part.fileId).takeIf { it.exists() })
+        }
         if (ChatAlerts.visible) acknowledge(chat, latestIncoming)
         purge(chat.chatId, expired)
         scheduleExpiry(chat, alive, now)
@@ -392,52 +425,93 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
         return group.size to group.first().second.total
     }
 
-    /** Conteúdo completo do arquivo, ou null se ainda falta pedaço. */
-    fun fileBytes(messageId: String): ByteArray? = try {
-        val group = fileParts[messageId]
-        if (group == null || group.size < group.first().second.total) null
-        else {
-            val out = java.io.ByteArrayOutputStream()
-            group.forEach { out.write(Base64.decode(it.second.data, Base64.NO_WRAP)) }
-            out.toByteArray()
+    /** Junta os pedaços num arquivo e troca as mensagens pesadas por um registro pequeno. */
+    private fun assemble(chat: ChatSummary, group: List<Pair<String, Content.FilePart>>, me: String) {
+        val app = getApplication<Application>()
+        val raws = group.mapNotNull { (id, _) -> lastRaws.firstOrNull { it.id == id } }
+        val head = group.firstOrNull { it.second.index == 0 }
+        val from = raws.firstOrNull()?.from ?: return
+        val first = group.first().second
+        val target = ChatArchive.file(app, chat.chatId, from, first.fileId)
+        val key = target.path
+        if (!target.exists()) {
+            if (group.map { it.second.index }.distinct().size < first.total || !assembling.add(key)) return
+            viewModelScope.launch {
+                val done = withContext(Dispatchers.IO) {
+                    try {
+                        val temp = java.io.File(key + ".tmp")
+                        temp.outputStream().use { out ->
+                            raws.sortedBy { r -> group.first { it.first == r.id }.second.index }.forEach { raw ->
+                                val piece = ChatRepository.open(chat.chatId, raw) as Content.FilePart
+                                out.write(Base64.decode(piece.data, Base64.NO_WRAP))
+                            }
+                        }
+                        temp.renameTo(target)
+                    } catch (e: Exception) {
+                        false
+                    }
+                }
+                assembling.remove(key)
+                if (done && current?.chatId == chat.chatId) process(chat, lastRaws)
+            }
+            return
         }
-    } catch (e: Exception) {
-        null
+        // Arquivo pronto: guarda só a descrição e libera espaço (no servidor, só quem recebeu)
+        raws.forEach { raw ->
+            if (raw.id == head?.first) {
+                if (raw.meta.isEmpty()) {
+                    ChatArchive.put(app, chat.chatId, RawMessage(raw.id, raw.from, raw.tsMs, emptyMap(), raw.expireMs, ChatCodec.encode(head.second)))
+                }
+            } else {
+                ChatArchive.remove(app, chat.chatId, raw.id)
+            }
+            if (from != me && raw.meta.isEmpty()) purgeServer(chat.chatId, raw.id)
+        }
     }
 
-    /** Envia uma imagem (reduzida) ou qualquer arquivo de até 2 MB. */
+    private fun purgeServer(chatId: String, id: String) {
+        viewModelScope.launch {
+            try {
+                ChatRepository.deleteMessage(chatId, id)
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+            }
+        }
+    }
+
+    /** Envia uma imagem ou arquivo sem alterar, de até 10 MB. */
     fun sendFile(uri: Uri) {
         val chat = current ?: return
+        val me = myId ?: return
         if (sendingFile) return
         val app = getApplication<Application>()
         sendingFile = true
         error = null
         viewModelScope.launch {
             try {
-                var mime = app.contentResolver.getType(uri) ?: "application/octet-stream"
-                var name = withContext(Dispatchers.IO) {
+                val mime = app.contentResolver.getType(uri) ?: "application/octet-stream"
+                val name = withContext(Dispatchers.IO) {
                     app.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
                         if (it.moveToFirst()) it.getString(0) else null
                     }
                 } ?: "file"
-                val bytes = withContext(Dispatchers.IO) {
-                    if (mime.startsWith("image/") && mime != "image/gif") {
-                        ChatMedia.compress(app, uri, 1600, FILE_CHUNK)?.also {
-                            mime = "image/jpeg"
-                            name = name.substringBeforeLast('.') + ".jpg"
-                        }
-                    } else readLimited(app, uri)
-                }
-                if (bytes == null || bytes.isEmpty()) {
+                val id = java.util.UUID.randomUUID().toString()
+                val target = ChatArchive.file(app, chat.chatId, me, id)
+                val size = withContext(Dispatchers.IO) { copyLimited(app, uri, target) }
+                if (size <= 0) {
                     error = R.string.chat_file_too_big
                 } else {
-                    val id = java.util.UUID.randomUUID().toString()
-                    val total = (bytes.size + FILE_CHUNK - 1) / FILE_CHUNK
+                    val total = ((size + FILE_CHUNK - 1) / FILE_CHUNK).toInt()
                     val ttl = timerOf(chat.chatId)
-                    for (i in 0 until total) {
-                        val piece = bytes.copyOfRange(i * FILE_CHUNK, minOf((i + 1) * FILE_CHUNK, bytes.size))
-                        val data = Base64.encodeToString(piece, Base64.NO_WRAP)
-                        ChatRepository.send(chat.chatId, chat.otherId, Content.FilePart(id, name.take(80), mime, i, total, data), ttl)
+                    java.io.DataInputStream(target.inputStream()).use { input ->
+                        for (i in 0 until total) {
+                            val data = withContext(Dispatchers.IO) {
+                                val piece = ByteArray(minOf(FILE_CHUNK.toLong(), size - i.toLong() * FILE_CHUNK).toInt())
+                                input.readFully(piece)
+                                Base64.encodeToString(piece, Base64.NO_WRAP)
+                            }
+                            ChatRepository.send(chat.chatId, chat.otherId, Content.FilePart(id, name.take(80), mime, i, total, data), ttl)
+                        }
                     }
                 }
             } catch (e: Exception) {
@@ -448,21 +522,47 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    private fun readLimited(app: Application, uri: Uri): ByteArray? =
+    /** Copia para a pasta do chat; devolve o tamanho, ou 0 se vazio ou grande demais. */
+    private fun copyLimited(app: Application, uri: Uri, target: java.io.File): Long {
+        var total = 0L
         app.contentResolver.openInputStream(uri)?.use { input ->
-            val out = java.io.ByteArrayOutputStream()
-            val buffer = ByteArray(16_384)
-            while (out.size() <= MAX_FILE) {
-                val n = input.read(buffer)
-                if (n < 0) break
-                out.write(buffer, 0, n)
+            target.outputStream().use { out ->
+                val buffer = ByteArray(16_384)
+                while (total <= MAX_FILE) {
+                    val n = input.read(buffer)
+                    if (n < 0) break
+                    out.write(buffer, 0, n)
+                    total += n
+                }
             }
-            if (out.size() > MAX_FILE) null else out.toByteArray()
         }
+        if (total == 0L || total > MAX_FILE) {
+            target.delete()
+            return 0L
+        }
+        return total
+    }
+
+    // ---------------- Limpar histórico ----------------
+
+    /** Apaga o histórico e os arquivos desta conversa só neste aparelho. */
+    fun clearHistory() {
+        val chat = current ?: return
+        ChatArchive.clear(getApplication<Application>(), chat.chatId)
+        opened.clear()
+        lastRaws = emptyList()
+        fileParts = emptyMap()
+        messages = emptyList()
+    }
 
     /** Remove do servidor as mensagens temporárias vencidas. */
     private fun purge(chatId: String, expired: List<RawMessage>) {
+        val app = getApplication<Application>()
         expired.forEach { raw ->
+            (ChatRepository.open(chatId, raw) as? Content.FilePart)?.let {
+                ChatArchive.file(app, chatId, raw.from, it.fileId).delete()
+            }
+            ChatArchive.remove(app, chatId, raw.id)
             viewModelScope.launch {
                 try {
                     ChatRepository.deleteMessage(chatId, raw.id)
@@ -477,7 +577,7 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
     /** Atualiza a tela quando a próxima mensagem vencer. */
     private fun scheduleExpiry(chat: ChatSummary, alive: List<RawMessage>, now: Long) {
         expiryJob?.cancel()
-        val next = alive.minOfOrNull { it.expireMs } ?: return
+        val next = alive.filter { ChatRepository.isTemporary(it) }.minOfOrNull { it.expireMs } ?: return
         expiryJob = viewModelScope.launch {
             delay(next - now + 500)
             if (current?.chatId == chat.chatId) process(chat, lastRaws)
@@ -491,6 +591,7 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
         val hidden = loadIds("hidden")
         hidden.add(messageId)
         saveIds("hidden", hidden, 5000)
+        messages.firstOrNull { it.id == messageId }?.file?.delete()
         messages = messages.filterNot { it.id == messageId }
     }
 
@@ -500,7 +601,10 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
         if (!message.fromMe) return
         viewModelScope.launch {
             try {
+                val part = message.content as? Content.FilePart
                 val ids = fileParts[message.id]?.map { it.first } ?: listOf(message.id)
+                // O aviso apaga também o que o outro aparelho já guardou
+                ChatRepository.send(chat.chatId, chat.otherId, Content.Delete(listOf(message.id), part?.fileId.orEmpty()))
                 ids.forEach { ChatRepository.deleteMessage(chat.chatId, it) }
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
@@ -733,6 +837,7 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
     /** Ao apagar uma conversa, apaga também as fotos dela. */
     private fun forgetMedia(chat: ChatSummary) {
         val app = getApplication<Application>()
+        ChatArchive.clear(app, chat.chatId)
         ChatMedia.peerPhoto(app, chat.otherId).delete()
         ChatMedia.myWallpaper(app, chat.chatId).delete()
         ChatMedia.theirWallpaper(app, chat.chatId).delete()
@@ -832,7 +937,7 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
 
     private companion object {
         const val FILE_CHUNK = 150_000
-        const val MAX_FILE = 2 * 1024 * 1024
+        const val MAX_FILE = 10L * 1024 * 1024
         const val PROFILE_RENEW_MS = 30L * 24 * 60 * 60 * 1000
     }
 }

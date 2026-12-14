@@ -1,6 +1,5 @@
 package com.ordeliduarte.walksound.chat
 
-import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.job.JobInfo
@@ -9,7 +8,6 @@ import android.app.job.JobScheduler
 import android.app.job.JobService
 import android.content.ComponentName
 import android.content.Context
-import android.os.Build
 import androidx.core.app.NotificationCompat
 import com.ordeliduarte.walksound.R
 import com.ordeliduarte.walksound.settings.SettingsViewModel
@@ -24,7 +22,6 @@ object ChatAlerts {
     /** O app está na tela? */
     var visible = false
 
-    private const val CHANNEL = "messages"
     private const val JOB_ID = 4201
 
     private fun local(context: Context) = context.getSharedPreferences("chat_local", Context.MODE_PRIVATE)
@@ -57,7 +54,7 @@ object ChatAlerts {
             if (isMessage(content)) raw to content else null
         }
         val latest = unread.lastOrNull()
-        if (latest != null && latest.first.tsMs > prefs.getLong("notified:${chat.chatId}", 0L)) {
+        if (latest != null && !ChatNotifySettings.isMuted(context, chat.chatId) && latest.first.tsMs > prefs.getLong("notified:${chat.chatId}", 0L)) {
             prefs.edit().putLong("notified:${chat.chatId}", latest.first.tsMs).apply()
             notify(context, chat, latest.second, unread.size)
         }
@@ -72,11 +69,7 @@ object ChatAlerts {
 
     private fun notify(context: Context, chat: ChatSummary, content: Content?, count: Int) {
         val manager = context.getSystemService(NotificationManager::class.java)
-        if (Build.VERSION.SDK_INT >= 26) {
-            manager.createNotificationChannel(
-                NotificationChannel(CHANNEL, context.getString(R.string.notif_messages), NotificationManager.IMPORTANCE_HIGH)
-            )
-        }
+        val channel = ChatNotifySettings.channel(context, chat.chatId)
         val name = savedName(context, "nick", chat.otherId) ?: savedName(context, "pname", chat.otherId)
             ?: Crypto.formatId(chat.otherId)
         // Com o bloqueio do app ligado, o texto não aparece na notificação
@@ -91,7 +84,7 @@ object ChatAlerts {
         }
         val open = context.packageManager.getLaunchIntentForPackage(context.packageName)
         val intent = PendingIntent.getActivity(context, 0, open, PendingIntent.FLAG_IMMUTABLE)
-        val notification = NotificationCompat.Builder(context, CHANNEL)
+        val notification = NotificationCompat.Builder(context, channel)
             .setSmallIcon(android.R.drawable.stat_notify_chat)
             .setContentTitle(name)
             .setContentText(text)
@@ -99,6 +92,9 @@ object ChatAlerts {
             .setAutoCancel(true)
             .setContentIntent(intent)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
+            // Android antigo não tem canais: som e vibração vão na própria notificação
+            .setSound(ChatNotifySettings.sound(context, chat.chatId))
+            .setVibrate(ChatNotifySettings.pattern(context, chat.chatId))
             .setCategory(NotificationCompat.CATEGORY_MESSAGE)
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .build()
@@ -135,7 +131,9 @@ class ChatSyncJob : JobService() {
                     val uid = ChatRepository.ensureSession()
                     val me = ChatRepository.myId()!!
                     ChatRepository.fetchChats(uid, me).filter { !it.isPending }.forEach { chat ->
-                        ChatAlerts.check(applicationContext, chat, me, ChatRepository.fetchMessages(chat.chatId), HashMap())
+                        val raws = ChatRepository.fetchMessages(chat.chatId)
+                        ChatArchive.merge(applicationContext, chat.chatId, raws)
+                        ChatAlerts.check(applicationContext, chat, me, raws, HashMap())
                     }
                 }
             } catch (e: Exception) {
