@@ -360,4 +360,5 @@
     <string name="tab_links">Ссылки</string>
     <string name="tab_docs">Документы</string>
     <string name="tab_empty">Пока ничего нет.</string>
+    <string name="chat_search_songs">Поиск песен</string>
 </resources>

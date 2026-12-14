@@ -766,7 +766,7 @@ fun ChatScreen(chat: ChatViewModel, vm: PlayerViewModel, summary: ChatSummary, o
         )
     }
     if (songPicker) {
-        SongPickerDialog(vm, onPick = {
+        SongPickerScreen(vm, onPick = {
             chat.shareSong(it)
             songPicker = false
         }, onDismiss = { songPicker = false })
@@ -969,27 +969,6 @@ private fun DeleteMessageDialog(fromMe: Boolean, onReply: () -> Unit, onForMe: (
 }
 
 // ======================= Seletores =======================
-
-@Composable
-private fun SongPickerDialog(vm: PlayerViewModel, onPick: (Track) -> Unit, onDismiss: () -> Unit) {
-    val recent = remember(vm.plays) { vm.plays.sortedByDescending { it.lastPlayed }.take(30).map { it.toTrack() } }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.chat_pick_song)) },
-        text = {
-            LazyColumn(Modifier.heightIn(max = 360.dp)) {
-                if (vm.hasMedia && vm.currentId.isNotEmpty()) {
-                    item {
-                        PickRow(vm.title, vm.artist, stringResource(R.string.chat_now_playing)) { onPick(vm.currentTrack()) }
-                    }
-                }
-                items(recent, key = { it.url }) { track -> PickRow(track.title, track.artist, null) { onPick(track) } }
-            }
-        },
-        confirmButton = {},
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } }
-    )
-}
 
 @Composable
 private fun PlaylistPickerDialog(

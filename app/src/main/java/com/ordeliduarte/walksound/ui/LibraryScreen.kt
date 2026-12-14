@@ -114,7 +114,7 @@ fun LibraryScreen(
 }
 
 @Composable
-private fun LibraryRow(
+fun LibraryRow(
     cover: String?,
     fallback: ImageVector,
     title: String,

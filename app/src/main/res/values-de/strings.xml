@@ -358,4 +358,5 @@
     <string name="tab_links">Links</string>
     <string name="tab_docs">Dokumente</string>
     <string name="tab_empty">Noch nichts hier.</string>
+    <string name="chat_search_songs">Titel suchen</string>
 </resources>
