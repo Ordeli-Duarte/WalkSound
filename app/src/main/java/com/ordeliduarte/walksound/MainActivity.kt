@@ -65,11 +65,8 @@ class MainActivity : FragmentActivity() {
         super.onStart()
         ChatAlerts.visible = true
         chatVm.onVisible()
-    }
-
-    override fun onStop() {
-        ChatAlerts.visible = false
-        super.onStop()
+        vm.setVisible(true)
+        settingsVm.onAppStarted()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -122,15 +119,10 @@ class MainActivity : FragmentActivity() {
         prompt.authenticate(info)
     }
 
-    override fun onStart() {
-        super.onStart()
-        vm.setVisible(true)
-        settingsVm.onAppStarted()
-    }
-
     override fun onStop() {
         vm.setVisible(false)
         settingsVm.onAppStopped()
+        ChatAlerts.visible = false
         super.onStop()
     }
 }
