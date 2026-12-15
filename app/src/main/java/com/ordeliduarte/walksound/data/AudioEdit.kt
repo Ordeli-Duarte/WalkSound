@@ -294,8 +294,8 @@ object AudioEdit {
                     }
                     val output = codec.dequeueOutputBuffer(info, 10_000)
                     if (output == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
-                        track = output.addTrack(codec.outputFormat)
-                        output.start()
+                        track = muxer!!.addTrack(codec.outputFormat)
+                        muxer!!.start()
                         muxerStarted = true
                     } else if (output >= 0) {
                         val buffer = codec.getOutputBuffer(output)!!
@@ -303,7 +303,7 @@ object AudioEdit {
                         if (info.size > 0 && muxerStarted) {
                             buffer.position(info.offset)
                             buffer.limit(info.offset + info.size)
-                            output.writeSampleData(track, buffer, info)
+                            muxer!!.writeSampleData(track, buffer, info)
                         }
                         if (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) outputDone = true
                         codec.releaseOutputBuffer(output, false)
