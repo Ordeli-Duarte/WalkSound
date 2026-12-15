@@ -1,5 +1,7 @@
 package com.ordeliduarte.walksound.ui
 
+import android.widget.Toast
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.ui.platform.LocalContext
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -137,6 +139,9 @@ fun FullPlayer(vm: PlayerViewModel, onClose: () -> Unit, onOpenArtist: (String) 
     val scrollState = rememberScrollState()
     val context = LocalContext.current
     val asciiCols = remember { AsciiPrefs.load(context) }
+    var moreMenu by remember { mutableStateOf(false) }
+    var editing by remember { mutableStateOf(false) }
+    val saver = rememberPlayerSaver()
     var addTarget by remember { mutableStateOf<Track?>(null) }
     var dragging by remember { mutableStateOf(false) }
     var dragValue by remember { mutableFloatStateOf(0f) }
@@ -171,11 +176,47 @@ fun FullPlayer(vm: PlayerViewModel, onClose: () -> Unit, onOpenArtist: (String) 
                 .padding(horizontal = 24.dp, vertical = 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Row(Modifier.fillMaxWidth()) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = onClose) {
                     Icon(Icons.Default.KeyboardArrowDown, contentDescription = stringResource(R.string.player_close))
                 }
+                Spacer(Modifier.weight(1f))
+                Box {
+                    IconButton(onClick = { moreMenu = true }) {
+                        Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.player_more))
+                    }
+                    DropdownMenu(expanded = moreMenu, onDismissRequest = { moreMenu = false }) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.edit_song)) },
+                            onClick = { moreMenu = false; editing = true }
+                        )
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.save_cover)) },
+                            onClick = { moreMenu = false; saver.saveCover(context, vm) }
+                        )
+                        AsciiPrefs.options.filter { it > 0 }.forEach { cols ->
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.save_cover_ascii, cols)) },
+                                onClick = { moreMenu = false; saver.saveAscii(context, vm, cols) }
+                            )
+                        }
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.save_lyrics_image)) },
+                            onClick = {
+                                moreMenu = false
+                                if (!saver.saveLyricsImage(context, vm)) {
+                                    Toast.makeText(context, R.string.lyrics_none, Toast.LENGTH_SHORT).show()
+                                }
+                            }
+                        )
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.save_song)) },
+                            onClick = { moreMenu = false; saver.saveSong(context, vm) }
+                        )
+                    }
+                }
             }
+            if (editing) AudioEditorScreen(vm) { editing = false }
             Spacer(Modifier.height(8.dp))
 
             // Capa em alta qualidade, ou desenhada em ASCII

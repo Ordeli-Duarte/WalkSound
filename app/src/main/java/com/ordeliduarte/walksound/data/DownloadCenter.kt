@@ -118,6 +118,12 @@ object DownloadCenter {
         }
     }
 
+    /** Guarda uma música criada no aparelho (por exemplo, editada) como se fosse baixada. */
+    fun addLocal(context: Context, item: DownloadItem) {
+        LocalStore.get(context.applicationContext).putDownload(item)
+        _version.update { it + 1 }
+    }
+
     fun remove(context: Context, url: String) {
         val app = context.applicationContext
         val store = LocalStore.get(app)

@@ -104,3 +104,23 @@ fun AsciiCover(model: Any?, cols: Int, modifier: Modifier) {
         }
     }
 }
+
+/** A capa em ASCII como imagem (para salvar). */
+fun asciiBitmap(source: Bitmap, cols: Int): Bitmap {
+    val art = toAscii(source, cols)
+    val cell = 16f
+    val cellH = cell / CHAR_ASPECT
+    val result = Bitmap.createBitmap((art.cols * cell).toInt(), (art.rows * cellH).toInt(), Bitmap.Config.ARGB_8888)
+    val canvas = android.graphics.Canvas(result)
+    canvas.drawColor(android.graphics.Color.BLACK)
+    val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
+        textSize = cellH * 1.1f
+        textAlign = Paint.Align.CENTER
+    }
+    for (i in art.chars.indices) {
+        paint.color = art.colors[i]
+        canvas.drawText(art.chars[i].toString(), (i % art.cols + 0.5f) * cell, (i / art.cols + 0.85f) * cellH, paint)
+    }
+    return result
+}
