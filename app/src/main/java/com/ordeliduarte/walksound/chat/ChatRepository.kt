@@ -168,6 +168,8 @@ object ChatRepository {
 
         val chats = db().collection("chats").whereArrayContains("memberUids", uid).get().await()
         chats.documents.forEach { deleteChat(it.id) }
+        // Se as regras de grupos ainda não foram publicadas, não impede excluir a conta
+        runCatching { GroupRepository.leaveAll(uid) }
 
         val userRef = db().collection("users").document(id)
         userRef.collection("blocks").get().await().documents.forEach { it.reference.delete().await() }

@@ -106,7 +106,7 @@ import com.ordeliduarte.walksound.player.PlayerViewModel
 // ======================= Aba "Conversas" =======================
 
 @Composable
-fun ConversationsScreen(chat: ChatViewModel, onOpenChat: (ChatSummary) -> Unit) {
+fun ConversationsScreen(chat: ChatViewModel, vm: PlayerViewModel, onOpenChat: (ChatSummary) -> Unit) {
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         when {
             !chat.available -> Box(Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
@@ -118,7 +118,7 @@ fun ConversationsScreen(chat: ChatViewModel, onOpenChat: (ChatSummary) -> Unit) 
             }
             chat.newAccessKey != null -> KeyScreen(chat)
             chat.myId == null -> SetupScreen(chat)
-            else -> ChatList(chat, onOpenChat)
+            else -> ChatList(chat, vm, onOpenChat)
         }
     }
 }
@@ -281,14 +281,21 @@ private fun KeyScreen(chat: ChatViewModel) {
 }
 
 @Composable
-private fun ChatList(chat: ChatViewModel, onOpenChat: (ChatSummary) -> Unit) {
+private fun ChatList(chat: ChatViewModel, vm: PlayerViewModel, onOpenChat: (ChatSummary) -> Unit) {
     val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
     val copied = stringResource(R.string.chat_copied)
     val myId = chat.myId.orEmpty()
     var adding by remember { mutableStateOf(false) }
+    var showGroups by remember { mutableStateOf(false) }
+    if (showGroups) GroupsScreen(chat, vm) { showGroups = false }
 
     LazyColumn(Modifier.fillMaxSize()) {
+        item {
+            TextButton(onClick = { showGroups = true }, modifier = Modifier.padding(start = 12.dp, top = 8.dp)) {
+                Text(stringResource(R.string.group_title))
+            }
+        }
         item {
             Surface(
                 shape = RoundedCornerShape(20.dp),

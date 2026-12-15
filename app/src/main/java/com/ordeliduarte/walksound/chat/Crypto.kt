@@ -139,6 +139,18 @@ object Crypto {
         return digest.take(15).joinToString("") { "%02X".format(it) }.chunked(5).joinToString(" ")
     }
 
+    // ---------- Grupos (uma chave compartilhada) ----------
+
+    fun newGroupKey(): ByteArray = ByteArray(32).also { random.nextBytes(it) }
+
+    fun seal(key: ByteArray, plaintext: ByteArray, aad: ByteArray): String = b64(aesEncrypt(key, plaintext, aad))
+
+    fun unseal(key: ByteArray, box: String, aad: ByteArray): ByteArray? = try {
+        aesDecrypt(key, b64d(box), aad)
+    } catch (e: Exception) {
+        null
+    }
+
     // ---------- Peças ----------
 
     private fun ecdh(priv: java.security.PrivateKey, pub: java.security.PublicKey): ByteArray {

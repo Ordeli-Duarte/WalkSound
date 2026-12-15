@@ -359,4 +359,19 @@
     <string name="tab_docs">Dokumente</string>
     <string name="tab_empty">Noch nichts hier.</string>
     <string name="chat_search_songs">Titel suchen</string>
+    <string name="group_title">Gruppen</string>
+    <string name="group_new">Neue Gruppe</string>
+    <string name="group_name">Gruppenname</string>
+    <string name="group_create">Erstellen</string>
+    <string name="group_empty">Du bist noch in keiner Gruppe.</string>
+    <string name="group_error">Gruppen konnten nicht geladen werden. Prüfe die Verbindung und ob die neuen Firebase-Regeln veröffentlicht sind.</string>
+    <string name="group_members">Mitglieder</string>
+    <string name="group_new_channel">Neuer Kanal</string>
+    <string name="group_new_topic">+ Thema</string>
+    <string name="group_you">Du</string>
+    <string name="group_remove">Entfernen</string>
+    <string name="group_leave">Gruppe verlassen</string>
+    <string name="group_delete">Gruppe löschen</string>
+    <string name="group_send">Senden</string>
+    <string name="group_unreadable">Diese Nachricht konnte nicht geöffnet werden.</string>
 </resources>

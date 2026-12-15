@@ -150,7 +150,7 @@ fun WalkSoundApp(
                                 onOpenPlaylist = { stack = stack + Detail.PlaylistPage(it) },
                                 onOpenDownloaded = { stack = stack + Detail.Downloaded }
                             )
-                            Tab.Conversas -> ConversationsScreen(chat) { stack = stack + Detail.Chat(it) }
+                            Tab.Conversas -> ConversationsScreen(chat, vm) { stack = stack + Detail.Chat(it) }
                         }
                     }
                 }
