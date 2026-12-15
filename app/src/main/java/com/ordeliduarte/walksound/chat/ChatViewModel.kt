@@ -483,25 +483,17 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    /** Envia um arquivo do celular. Fotos são comprimidas, mas mantêm o mesmo tamanho em pixels. */
+    /** Envia um arquivo do celular exatamente como está (fotos na qualidade original), até 10 MB. */
     fun sendFile(uri: Uri) {
         val chat = current ?: return
         val app = getApplication<Application>()
-        transfer(chat) { me, id, target ->
-            var mime = app.contentResolver.getType(uri) ?: "application/octet-stream"
-            var name = app.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
+        transfer(chat) { _, _, target ->
+            val mime = app.contentResolver.getType(uri) ?: "application/octet-stream"
+            val name = app.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
                 if (it.moveToFirst()) it.getString(0) else null
             } ?: "file"
-            val image = if (mime == "image/jpeg" || mime == "image/png" || mime == "image/webp") {
-                ChatMedia.compressSameSize(app, uri, target)
-            } else null
-            if (image != null) {
-                mime = image
-                name = name.substringBeforeLast('.') + if (image == "image/png") ".png" else ".jpg"
-                Triple(name, mime, target.length())
-            } else {
-                Triple(name, mime, copyLimited(app, uri, target))
-            }
+            // Vai do jeito que está, sem compactar nem alterar a foto
+            Triple(name, mime, copyLimited(app, uri, target))
         }
     }
 

@@ -27,39 +27,6 @@ object ChatMedia {
         dir(context).deleteRecursively()
     }
 
-    /**
-     * Comprime a foto sem diminuir a resolução e grava em [target]. Devolve o tipo gerado, ou
-     * null se comprimir não valer a pena (então vai o original).
-     */
-    fun compressSameSize(context: Context, uri: Uri, target: File): String? = try {
-        val open = { context.contentResolver.openInputStream(uri) }
-        var bitmap = open()!!.use { BitmapFactory.decodeStream(it) }!!
-        val rotation = open()!!.use {
-            when (ExifInterface(it).getAttributeInt(ExifInterface.TAG_ORIENTATION, 1)) {
-                ExifInterface.ORIENTATION_ROTATE_90 -> 90f
-                ExifInterface.ORIENTATION_ROTATE_180 -> 180f
-                ExifInterface.ORIENTATION_ROTATE_270 -> 270f
-                else -> 0f
-            }
-        }
-        if (rotation != 0f) {
-            val matrix = Matrix().apply { postRotate(rotation) }
-            bitmap = Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true)
-        }
-        // PNG com transparência continua PNG
-        val png = bitmap.hasAlpha() && context.contentResolver.getType(uri) == "image/png"
-        target.outputStream().use {
-            bitmap.compress(if (png) Bitmap.CompressFormat.PNG else Bitmap.CompressFormat.JPEG, 88, it)
-        }
-        val original = context.contentResolver.openAssetFileDescriptor(uri, "r")?.use { it.length } ?: -1L
-        if (original > 0 && original <= target.length() && rotation == 0f) null
-        else if (png) "image/png" else "image/jpeg"
-    } catch (e: Exception) {
-        null
-    } catch (e: OutOfMemoryError) {
-        null // foto enorme: envia o original
-    }
-
     /** JPEG menor que [maxBytes], já na posição certa. Chamar fora da thread principal. */
     fun compress(context: Context, uri: Uri, maxSide: Int, maxBytes: Int): ByteArray? =
         compress(maxSide, maxBytes) { context.contentResolver.openInputStream(uri) }
