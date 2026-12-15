@@ -258,8 +258,8 @@ object AudioEdit {
         try {
             codec.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
             codec.start()
-            val output = MediaMuxer(out.path, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
-            muxer = output
+            val mux = MediaMuxer(out.path, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
+            muxer = mux
             var track = -1
             val frameBytes = 2 * pcm.channels
             val total = pcm.frames * frameBytes
@@ -294,8 +294,8 @@ object AudioEdit {
                     }
                     val output = codec.dequeueOutputBuffer(info, 10_000)
                     if (output == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
-                        track = output.addTrack(codec.outputFormat)
-                        output.start()
+                        track = mux.addTrack(codec.outputFormat)
+                        mux.start()
                         muxerStarted = true
                     } else if (output >= 0) {
                         val buffer = codec.getOutputBuffer(output)!!
@@ -303,7 +303,7 @@ object AudioEdit {
                         if (info.size > 0 && muxerStarted) {
                             buffer.position(info.offset)
                             buffer.limit(info.offset + info.size)
-                            output.writeSampleData(track, buffer, info)
+                            mux.writeSampleData(track, buffer, info)
                         }
                         if (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) outputDone = true
                         codec.releaseOutputBuffer(output, false)

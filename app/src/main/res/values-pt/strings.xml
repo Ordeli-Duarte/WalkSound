@@ -173,7 +173,7 @@
     <string name="picker_hex">Código hexadecimal</string>
     <string name="picker_apply">Aplicar</string>
     <string name="picker_preview">Prévia</string>
-    <string name="palette_rule">Fundo 60% · Superfícies 30% · Destaque 10%</string>
+    <string name="palette_rule" formatted="false">Fundo 60% · Superfícies 30% · Destaque 10%</string>
     <string name="settings_playback">Reprodução</string>
     <string name="settings_backup">Backup e restauração</string>
     <string name="pb_normalize">Normalização de volume</string>

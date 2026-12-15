@@ -175,7 +175,7 @@
     <string name="picker_hex">HEX-код</string>
     <string name="picker_apply">Применить</string>
     <string name="picker_preview">Предпросмотр</string>
-    <string name="palette_rule">Фон 60 % · Поверхности 30 % · Акцент 10 %</string>
+    <string name="palette_rule" formatted="false">Фон 60 % · Поверхности 30 % · Акцент 10 %</string>
     <string name="settings_playback">Воспроизведение</string>
     <string name="settings_backup">Резервная копия</string>
     <string name="pb_normalize">Нормализация громкости</string>

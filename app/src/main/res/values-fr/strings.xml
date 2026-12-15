@@ -174,7 +174,7 @@
     <string name="picker_hex">Code hexadécimal</string>
     <string name="picker_apply">Appliquer</string>
     <string name="picker_preview">Aperçu</string>
-    <string name="palette_rule">Arrière-plan 60 % · Surfaces 30 % · Accent 10 %</string>
+    <string name="palette_rule" formatted="false">Arrière-plan 60 % · Surfaces 30 % · Accent 10 %</string>
     <string name="settings_playback">Lecture</string>
     <string name="settings_backup">Sauvegarde et restauration</string>
     <string name="pb_normalize">Normalisation du volume</string>

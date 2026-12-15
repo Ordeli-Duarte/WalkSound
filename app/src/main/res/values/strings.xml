@@ -174,7 +174,7 @@
     <string name="picker_hex">Hex code</string>
     <string name="picker_apply">Apply</string>
     <string name="picker_preview">Preview</string>
-    <string name="palette_rule">Background 60% · Surfaces 30% · Accent 10%</string>
+    <string name="palette_rule" formatted="false">Background 60% · Surfaces 30% · Accent 10%</string>
     <string name="settings_playback">Playback</string>
     <string name="settings_backup">Backup and restore</string>
     <string name="pb_normalize">Volume normalization</string>

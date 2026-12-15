@@ -174,7 +174,7 @@
     <string name="picker_hex">Código hexadecimal</string>
     <string name="picker_apply">Aplicar</string>
     <string name="picker_preview">Vista previa</string>
-    <string name="palette_rule">Fondo 60 % · Superficies 30 % · Acento 10 %</string>
+    <string name="palette_rule" formatted="false">Fondo 60 % · Superficies 30 % · Acento 10 %</string>
     <string name="settings_playback">Reproducción</string>
     <string name="settings_backup">Copia de seguridad</string>
     <string name="pb_normalize">Normalización de volumen</string>
