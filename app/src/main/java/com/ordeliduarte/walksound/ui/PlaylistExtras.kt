@@ -47,7 +47,7 @@ object PlaylistCovers {
     var version by mutableIntStateOf(0)
         private set
 
-    private fun file(context: Context, id: String) = File(File(context.filesDir, "covers").apply { mkdirs() }, "$id.jpg")
+    private fun file(context: Context, id: String) = File(File(context.filesDir, "playlist_covers").apply { mkdirs() }, "$id.jpg")
 
     /** Endereço da capa escolhida, ou null se a playlist usa a capa da primeira música. */
     fun uri(context: Context, id: String): String? {

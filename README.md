@@ -1,9 +1,4 @@
-<!--
-LOGO: quando enviar branding/logo.png, apague estas marcas de comentário
-e a linha abaixo vira a logo no topo do README:
-
 <p align="center"><img src="branding/logo.png" width="140" alt="WalkSound"></p>
--->
 
 <h1 align="center">WalkSound</h1>
 

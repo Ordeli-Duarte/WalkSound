@@ -61,14 +61,6 @@ class MainActivity : FragmentActivity() {
         super.attachBaseContext(newBase.createConfigurationContext(config))
     }
 
-    override fun onStart() {
-        super.onStart()
-        ChatAlerts.visible = true
-        chatVm.onVisible()
-        vm.setVisible(true)
-        settingsVm.onAppStarted()
-    }
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -117,6 +109,14 @@ class MainActivity : FragmentActivity() {
             .setAllowedAuthenticators(AppLock.authenticators())
             .build()
         prompt.authenticate(info)
+    }
+
+    override fun onStart() {
+        super.onStart()
+        vm.setVisible(true)
+        settingsVm.onAppStarted()
+        ChatAlerts.visible = true
+        chatVm.onVisible()
     }
 
     override fun onStop() {
