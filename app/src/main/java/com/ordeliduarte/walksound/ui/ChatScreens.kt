@@ -1,5 +1,9 @@
 package com.ordeliduarte.walksound.ui
 
+import com.ordeliduarte.walksound.chat.ChatKeepAliveService
+import androidx.compose.material3.Switch
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.draw.alpha
 import kotlinx.coroutines.delay
@@ -292,8 +296,19 @@ private fun ChatList(chat: ChatViewModel, vm: PlayerViewModel, onOpenChat: (Chat
 
     LazyColumn(Modifier.fillMaxSize()) {
         item {
-            TextButton(onClick = { showGroups = true }, modifier = Modifier.padding(start = 12.dp, top = 8.dp)) {
-                Text(stringResource(R.string.group_title))
+            var background by remember { mutableStateOf(ChatKeepAliveService.isEnabled(context)) }
+            Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                TextButton(onClick = { showGroups = true }) { Text(stringResource(R.string.group_title)) }
+                Spacer(Modifier.weight(1f))
+                Text(stringResource(R.string.keep_title), style = MaterialTheme.typography.bodySmall)
+                Spacer(Modifier.width(8.dp))
+                Switch(
+                    checked = background,
+                    onCheckedChange = {
+                        background = it
+                        ChatKeepAliveService.setEnabled(context, it)
+                    }
+                )
             }
         }
         item {
@@ -458,6 +473,8 @@ fun ChatScreen(chat: ChatViewModel, vm: PlayerViewModel, summary: ChatSummary, o
     var search by remember { mutableStateOf("") }
     var replyTo by remember { mutableStateOf<String?>(null) }
     var saving by remember { mutableStateOf<File?>(null) }
+    var viewing by remember { mutableStateOf<UiMessage?>(null) }
+    var forwarding by remember { mutableStateOf<UiMessage?>(null) }
     val context = LocalContext.current
     val filePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) chat.sendFile(uri)
@@ -554,7 +571,10 @@ fun ChatScreen(chat: ChatViewModel, vm: PlayerViewModel, summary: ChatSummary, o
         ) {
             items(shownMessages, key = { it.id }) { message ->
                 val content = message.content
-                if (content is Content.FilePart) {
+                val picture = message.file
+                if (content is Content.FilePart && picture != null && content.mime.startsWith("image/")) {
+                    PictureMessage(message, picture, onOpen = { viewing = message }) { selected = message }
+                } else if (content is Content.FilePart) {
                     Bubble(message, { selected = message }) {
                         FileCard(chat, message, content) { save(message) }
                     }
@@ -652,8 +672,40 @@ fun ChatScreen(chat: ChatViewModel, vm: PlayerViewModel, summary: ChatSummary, o
     }
 
     // ---------- Diálogos ----------
+    val forward = forwarding
+    if (forward != null) {
+        ForwardDialog(chat, onDismiss = { forwarding = null }) { contact ->
+            val part = forward.content as? Content.FilePart
+            val file = forward.file
+            if (part != null && file != null) chat.forwardFile(contact, file, part.name, part.mime)
+            forwarding = null
+        }
+    }
     if (profileDialog) {
-        ProfileScreen(chat, current.chatId, current.otherId, onSave = save) { profileDialog = false }
+        ProfileScreen(
+            chat, current.chatId, current.otherId,
+            onSave = { item ->
+                // Foto abre em tela cheia; documento é salvo direto
+                if ((item.content as? Content.FilePart)?.mime?.startsWith("image/") == true) viewing = item else save(item)
+            }
+        ) { profileDialog = false }
+    }
+    viewing?.let { item ->
+        PictureViewer(
+            file = item.file,
+            onClose = { viewing = null },
+            onSave = { save(item) },
+            onReply = {
+                replyTo = (item.content as? Content.FilePart)?.name
+                viewing = null
+                profileDialog = false
+            },
+            onForward = {
+                forwarding = item
+                viewing = null
+                profileDialog = false
+            }
+        )
     }
     selected?.let { message ->
         DeleteMessageDialog(
@@ -1150,5 +1202,74 @@ private fun SeenLabel(at: Long) {
         style = MaterialTheme.typography.labelSmall,
         textAlign = TextAlign.End,
         modifier = Modifier.fillMaxWidth().padding(top = 2.dp)
+    )
+}
+
+/** Foto na conversa, sem moldura. Toque abre em tela cheia; segurar mostra as opções. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun PictureMessage(message: UiMessage, file: File, onOpen: () -> Unit, onLongPress: () -> Unit) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = if (message.fromMe) Arrangement.End else Arrangement.Start) {
+        AsyncImage(
+            model = file,
+            contentDescription = null,
+            contentScale = ContentScale.FillWidth,
+            modifier = Modifier
+                .widthIn(max = 280.dp)
+                .heightIn(max = 360.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .combinedClickable(onClick = onOpen, onLongClick = onLongPress)
+        )
+    }
+}
+
+@Composable
+private fun PictureViewer(
+    file: File?,
+    onClose: () -> Unit,
+    onSave: () -> Unit,
+    onReply: () -> Unit,
+    onForward: () -> Unit
+) {
+    var menu by remember { mutableStateOf(false) }
+    Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Box(Modifier.fillMaxSize().background(Color.Black)) {
+            AsyncImage(model = file, contentDescription = null, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize())
+            Row(Modifier.fillMaxWidth().statusBarsPadding(), horizontalArrangement = Arrangement.SpaceBetween) {
+                IconButton(onClick = onClose) {
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back), tint = Color.White)
+                }
+                Box {
+                    IconButton(onClick = { menu = true }) {
+                        Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.chat_message_options), tint = Color.White)
+                    }
+                    DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                        DropdownMenuItem(text = { Text(stringResource(R.string.order_save)) }, onClick = { menu = false; onSave() })
+                        DropdownMenuItem(text = { Text(stringResource(R.string.chat_reply)) }, onClick = { menu = false; onReply() })
+                        DropdownMenuItem(text = { Text(stringResource(R.string.chat_forward)) }, onClick = { menu = false; onForward() })
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ForwardDialog(chat: ChatViewModel, onDismiss: () -> Unit, onPick: (ChatSummary) -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.chat_forward)) },
+        text = {
+            LazyColumn {
+                items(chat.chats.filter { !it.isPending }, key = { it.chatId }) { contact ->
+                    Text(
+                        chat.displayName(contact.otherId),
+                        modifier = Modifier.fillMaxWidth().clickable { onPick(contact) }.padding(vertical = 12.dp)
+                    )
+                }
+            }
+        },
+        confirmButton = {},
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } }
     )
 }

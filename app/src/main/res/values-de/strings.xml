@@ -374,4 +374,11 @@
     <string name="group_delete">Gruppe löschen</string>
     <string name="group_send">Senden</string>
     <string name="group_unreadable">Diese Nachricht konnte nicht geöffnet werden.</string>
+    <string name="cover_remove_item">Entfernen</string>
+    <string name="ascii_title">Cover in ASCII</string>
+    <string name="ascii_normal">Normales Cover</string>
+    <string name="ascii_cols">%1$d Spalten</string>
+    <string name="keep_title">Hintergrund</string>
+    <string name="keep_text">Chat im Hintergrund aktiv</string>
+    <string name="chat_forward">Weiterleiten</string>
 </resources>

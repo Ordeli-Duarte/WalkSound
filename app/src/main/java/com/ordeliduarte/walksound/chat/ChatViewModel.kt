@@ -109,6 +109,7 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
     private fun watch(list: List<ChatSummary>, me: String) {
         val app = getApplication<Application>()
         ChatAlerts.schedule(app)
+        ChatKeepAliveService.start(app)
         val accepted = list.filter { !it.isPending }.associateBy { it.chatId }
         (watchers.keys - accepted.keys).forEach { watchers.remove(it)?.remove() }
         accepted.values.filter { it.chatId !in watchers }.forEach { chat ->
@@ -243,6 +244,7 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
                 peerNames = emptyMap()
                 stopWatching()
                 ChatAlerts.cancel(getApplication<Application>())
+                ChatKeepAliveService.stop(getApplication<Application>())
                 showTheirs = emptyMap()
                 ChatMedia.deleteAll(getApplication<Application>())
                 ChatArchive.forgetAll()
@@ -307,6 +309,7 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
         expiryJob?.cancel()
         lastRaws = emptyList()
         opened.clear()
+        ChatAlerts.openChatId = null
         friendRead = null
         fileParts = emptyMap()
         current = null
@@ -318,6 +321,7 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
         messagesListener?.remove()
         val app = getApplication<Application>()
         // O histórico guardado aparece na hora, mesmo sem internet
+        ChatAlerts.openChatId = chat.chatId
         process(chat, ChatArchive.merge(app, chat.chatId, emptyList()))
         messagesListener = ChatRepository.listenMessages(chat.chatId) { raws ->
             process(chat, ChatArchive.merge(app, chat.chatId, raws))
@@ -479,9 +483,40 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    /** Envia uma imagem ou arquivo sem alterar, de até 10 MB. */
+    /** Envia um arquivo do celular. Fotos são comprimidas, mas mantêm o mesmo tamanho em pixels. */
     fun sendFile(uri: Uri) {
         val chat = current ?: return
+        val app = getApplication<Application>()
+        transfer(chat) { me, id, target ->
+            var mime = app.contentResolver.getType(uri) ?: "application/octet-stream"
+            var name = app.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
+                if (it.moveToFirst()) it.getString(0) else null
+            } ?: "file"
+            val image = if (mime == "image/jpeg" || mime == "image/png" || mime == "image/webp") {
+                ChatMedia.compressSameSize(app, uri, target)
+            } else null
+            if (image != null) {
+                mime = image
+                name = name.substringBeforeLast('.') + if (image == "image/png") ".png" else ".jpg"
+                Triple(name, mime, target.length())
+            } else {
+                Triple(name, mime, copyLimited(app, uri, target))
+            }
+        }
+    }
+
+    /** Envia a outro contato um arquivo que já está no aparelho. */
+    fun forwardFile(to: ChatSummary, file: java.io.File, name: String, mime: String) {
+        transfer(to) { _, _, target ->
+            file.copyTo(target, overwrite = true)
+            Triple(name, mime, target.length())
+        }
+    }
+
+    private fun transfer(
+        chat: ChatSummary,
+        prepare: (me: String, id: String, target: java.io.File) -> Triple<String, String, Long>
+    ) {
         val me = myId ?: return
         if (sendingFile) return
         val app = getApplication<Application>()
@@ -489,16 +524,11 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
         error = null
         viewModelScope.launch {
             try {
-                val mime = app.contentResolver.getType(uri) ?: "application/octet-stream"
-                val name = withContext(Dispatchers.IO) {
-                    app.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
-                        if (it.moveToFirst()) it.getString(0) else null
-                    }
-                } ?: "file"
                 val id = java.util.UUID.randomUUID().toString()
                 val target = ChatArchive.file(app, chat.chatId, me, id)
-                val size = withContext(Dispatchers.IO) { copyLimited(app, uri, target) }
-                if (size <= 0) {
+                val (name, mime, size) = withContext(Dispatchers.IO) { prepare(me, id, target) }
+                if (size <= 0 || size > MAX_FILE) {
+                    target.delete()
                     error = R.string.chat_file_too_big
                 } else {
                     val total = ((size + FILE_CHUNK - 1) / FILE_CHUNK).toInt()

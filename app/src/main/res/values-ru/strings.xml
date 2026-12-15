@@ -376,4 +376,11 @@
     <string name="group_delete">Удалить группу</string>
     <string name="group_send">Отправить</string>
     <string name="group_unreadable">Не удалось открыть сообщение.</string>
+    <string name="cover_remove_item">Убрать</string>
+    <string name="ascii_title">Обложка в ASCII</string>
+    <string name="ascii_normal">Обычная обложка</string>
+    <string name="ascii_cols">%1$d колонок</string>
+    <string name="keep_title">В фоне</string>
+    <string name="keep_text">Чат работает в фоне</string>
+    <string name="chat_forward">Переслать</string>
 </resources>

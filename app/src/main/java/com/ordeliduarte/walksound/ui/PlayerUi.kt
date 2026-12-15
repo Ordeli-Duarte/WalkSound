@@ -136,7 +136,7 @@ fun FullPlayer(vm: PlayerViewModel, onClose: () -> Unit, onOpenArtist: (String) 
     var lyricsExpanded by remember { mutableStateOf(false) }
     val scrollState = rememberScrollState()
     val context = LocalContext.current
-    var asciiCols by remember { mutableStateOf(AsciiPrefs.load(context)) }
+    val asciiCols = remember { AsciiPrefs.load(context) }
     var addTarget by remember { mutableStateOf<Track?>(null) }
     var dragging by remember { mutableStateOf(false) }
     var dragValue by remember { mutableFloatStateOf(0f) }
@@ -197,10 +197,6 @@ fun FullPlayer(vm: PlayerViewModel, onClose: () -> Unit, onOpenArtist: (String) 
                 )
             }
             Spacer(Modifier.height(8.dp))
-            AsciiChips(asciiCols) {
-                asciiCols = it
-                AsciiPrefs.save(context, it)
-            }
             Spacer(Modifier.height(20.dp))
 
             Text(

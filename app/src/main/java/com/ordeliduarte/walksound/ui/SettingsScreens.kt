@@ -358,6 +358,21 @@ private fun AppearancePage(settings: SettingsViewModel, onBack: () -> Unit) {
             }
         }
 
+        // Capa do player desenhada com letras
+        SettingsCard {
+            val context = LocalContext.current
+            var cols by remember { mutableStateOf(AsciiPrefs.load(context)) }
+            Text(stringResource(R.string.ascii_title), style = MaterialTheme.typography.titleMedium)
+            AsciiPrefs.options.forEach { option ->
+                val label = if (option == 0) stringResource(R.string.ascii_normal)
+                else stringResource(R.string.ascii_cols, option)
+                OptionRow(cols == option, label) {
+                    cols = option
+                    AsciiPrefs.save(context, option)
+                }
+            }
+        }
+
         // Tema
         SettingsCard {
             Text(stringResource(R.string.theme), style = MaterialTheme.typography.titleMedium)

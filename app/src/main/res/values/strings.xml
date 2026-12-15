@@ -375,4 +375,11 @@
     <string name="group_delete">Delete group</string>
     <string name="group_send">Send</string>
     <string name="group_unreadable">Could not open this message.</string>
+    <string name="cover_remove_item">Remove</string>
+    <string name="ascii_title">Cover in ASCII</string>
+    <string name="ascii_normal">Normal cover</string>
+    <string name="ascii_cols">%1$d columns</string>
+    <string name="keep_title">In background</string>
+    <string name="keep_text">Chat active in the background</string>
+    <string name="chat_forward">Forward</string>
 </resources>

@@ -1,5 +1,13 @@
 package com.ordeliduarte.walksound.chat
 
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.PorterDuff
+import android.graphics.PorterDuffXfermode
+import androidx.core.app.Person
+import androidx.core.graphics.drawable.IconCompat
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.job.JobInfo
@@ -21,6 +29,8 @@ import org.json.JSONObject
 object ChatAlerts {
     /** O app está na tela? */
     var visible = false
+    /** Conversa aberta na tela. */
+    var openChatId: String? = null
 
     private const val JOB_ID = 4201
 
@@ -54,11 +64,23 @@ object ChatAlerts {
             if (isMessage(content)) raw to content else null
         }
         val latest = unread.lastOrNull()
-        if (latest != null && !ChatNotifySettings.isMuted(context, chat.chatId) && latest.first.tsMs > prefs.getLong("notified:${chat.chatId}", 0L)) {
+        if (latest != null && !(visible && openChatId == chat.chatId) && !ChatNotifySettings.isMuted(context, chat.chatId) && latest.first.tsMs > prefs.getLong("notified:${chat.chatId}", 0L)) {
             prefs.edit().putLong("notified:${chat.chatId}", latest.first.tsMs).apply()
             notify(context, chat, latest.second, unread.size)
         }
         return unread.size
+    }
+
+    private fun circular(file: java.io.File): Bitmap? {
+        val source = BitmapFactory.decodeFile(file.path) ?: return null
+        val side = minOf(source.width, source.height)
+        val result = Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(result)
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        canvas.drawCircle(side / 2f, side / 2f, side / 2f, paint)
+        paint.xfermode = PorterDuffXfermode(PorterDuff.Mode.SRC_IN)
+        canvas.drawBitmap(source, (side - source.width) / 2f, (side - source.height) / 2f, paint)
+        return result
     }
 
     private fun savedName(context: Context, key: String, otherId: String): String? = try {
@@ -84,7 +106,16 @@ object ChatAlerts {
         }
         val open = context.packageManager.getLaunchIntentForPackage(context.packageName)
         val intent = PendingIntent.getActivity(context, 0, open, PendingIntent.FLAG_IMMUTABLE)
+        val photo = circular(ChatMedia.peerPhoto(context, chat.otherId))
+        val sender = Person.Builder().setName(name)
+            .apply { if (photo != null) setIcon(IconCompat.createWithBitmap(photo)) }
+            .build()
         val notification = NotificationCompat.Builder(context, channel)
+            .setStyle(
+                NotificationCompat.MessagingStyle(Person.Builder().setName(context.getString(R.string.group_you)).build())
+                    .addMessage(text, System.currentTimeMillis(), sender)
+            )
+            .setLargeIcon(photo)
             .setSmallIcon(android.R.drawable.stat_notify_chat)
             .setContentTitle(name)
             .setContentText(text)

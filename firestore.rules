@@ -104,5 +104,55 @@ service cloud.firestore {
         allow delete: if signedIn() && request.auth.uid in chat().memberUids;
       }
     }
+
+    // ---------- Grupos ----------
+    match /groups/{groupId} {
+      // Só o campo "channels" muda (criar canal ou tópico)
+      function onlyChannels() {
+        return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['channels']);
+      }
+      // A própria pessoa saindo do grupo
+      function leaving() {
+        return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['members', 'memberUids', 'keys'])
+          && request.resource.data.memberUids == resource.data.memberUids.removeAll([request.auth.uid]);
+      }
+
+      allow read: if signedIn() && request.auth.uid in resource.data.memberUids;
+
+      allow create: if signedIn()
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.auth.uid in request.resource.data.memberUids
+        && ownsUser(request.resource.data.owner);
+
+      allow update: if signedIn() && request.auth.uid in resource.data.memberUids
+        && ((resource.data.ownerUid == request.auth.uid
+              && request.resource.data.ownerUid == resource.data.ownerUid
+              && request.resource.data.owner == resource.data.owner)
+            || onlyChannels()
+            || leaving());
+
+      allow delete: if signedIn() && resource.data.ownerUid == request.auth.uid;
+
+      match /channels/{channelId}/messages/{msgId} {
+        function group() {
+          return get(/databases/$(database)/documents/groups/$(groupId)).data;
+        }
+
+        allow read: if signedIn() && request.auth.uid in group().memberUids;
+
+        allow create: if signedIn()
+          && request.auth.uid in group().memberUids
+          && request.resource.data.keys().hasOnly(['from', 'ts', 'box'])
+          && request.resource.data.ts == request.time
+          && ownsUser(request.resource.data.from);
+
+        allow update: if false;
+
+        // O próprio autor, ou o dono do grupo
+        allow delete: if signedIn()
+          && request.auth.uid in group().memberUids
+          && (group().ownerUid == request.auth.uid || ownsUser(resource.data.from));
+      }
+    }
   }
 }

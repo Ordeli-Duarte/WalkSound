@@ -1,5 +1,9 @@
 package com.ordeliduarte.walksound.ui
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import android.text.format.Formatter
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -132,7 +136,8 @@ fun DownloadsPage(vm: PlayerViewModel, onBack: () -> Unit) {
                         subtitle = item.artist,
                         busy = item.url in vm.downloading,
                         action = stringResource(R.string.dl_retry),
-                        playing = item.url == vm.currentId
+                        playing = item.url == vm.currentId,
+                        onRemove = { vm.removeDownload(item.url) }
                     ) { vm.download(item.toTrack()) }
                 }
             }
@@ -252,6 +257,7 @@ private fun SongLine(
     busy: Boolean,
     action: String,
     playing: Boolean,
+    onRemove: (() -> Unit)? = null,
     onAction: () -> Unit
 ) {
     Row(
@@ -288,6 +294,11 @@ private fun SongLine(
             CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
         } else {
             TextButton(onClick = onAction) { Text(action) }
+        }
+        if (onRemove != null && !busy) {
+            IconButton(onClick = onRemove) {
+                Icon(Icons.Default.Close, contentDescription = stringResource(R.string.cover_remove_item))
+            }
         }
     }
 }

@@ -34,19 +34,6 @@ object AsciiPrefs {
     fun save(context: Context, cols: Int) = prefs(context).edit().putInt("ascii", cols).apply()
 }
 
-@Composable
-fun AsciiChips(selected: Int, onSelect: (Int) -> Unit) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-        AsciiPrefs.options.forEach { cols ->
-            FilterChip(
-                selected = cols == selected,
-                onClick = { onSelect(cols) },
-                label = { Text(if (cols == 0) stringResource(R.string.ascii_off) else "$cols") }
-            )
-        }
-    }
-}
-
 private class AsciiArt(val cols: Int, val rows: Int, val chars: CharArray, val colors: IntArray)
 
 private const val RAMP = ".:-=+*#%@"
