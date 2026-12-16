@@ -1,5 +1,7 @@
 package com.ordeliduarte.walksound.ui
 
+import androidx.compose.foundation.lazy.rememberLazyListState
+import com.ordeliduarte.walksound.data.Track
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -50,6 +52,27 @@ fun LibraryScreen(
     onOpenDownloaded: () -> Unit
 ) {
     var creating by remember { mutableStateOf(false) }
+    var editing by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    val sort = PlaylistSort.from(vm.librarySort)
+    // Cada playlist vira uma "faixa" só para reaproveitar a ordenação e o arrastar
+    val rows = remember(vm.playlists, sort, vm.libraryOrder, vm.plays) {
+        val lastPlayed = vm.plays.associate { it.url to it.lastPlayed }
+        val position = vm.libraryOrder.withIndex().associate { it.value to it.index }
+        val base = vm.playlists.sortedBy { position[it.id] ?: -1 }
+        val sorted = when (sort) {
+            PlaylistSort.Custom -> base
+            PlaylistSort.Az -> java.text.Collator.getInstance().let { c -> base.sortedWith { a, b -> c.compare(a.name, b.name) } }
+            PlaylistSort.Newest -> base.sortedByDescending { it.createdAt }
+            PlaylistSort.Oldest -> base.sortedBy { it.createdAt }
+            PlaylistSort.Played -> base.sortedByDescending { p -> p.tracks.maxOfOrNull { lastPlayed[it.url] ?: 0L } ?: 0L }
+        }
+        sorted.map { Track(it.id, it.name, "", 0L, it.tracks.firstOrNull()?.thumbnail) }
+    }
+    val canDrag = editing && sort == PlaylistSort.Custom
+    val reorder = rememberReorderState(rows)
+    val shown = if (canDrag) reorder.order else rows
+    val listState = rememberLazyListState()
     val downloadedCount = remember(vm.downloads) { vm.downloads.count { it.isDone } }
 
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
@@ -63,12 +86,16 @@ fun LibraryScreen(
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.weight(1f)
             )
+            SortButton(sort) {
+                editing = false
+                vm.updateLibrarySort(it.key)
+            }
             IconButton(onClick = { creating = true }) {
                 Icon(Icons.Default.Add, contentDescription = stringResource(R.string.lib_new_playlist))
             }
         }
 
-        LazyColumn(Modifier.fillMaxSize()) {
+        LazyColumn(Modifier.fillMaxSize(), state = listState) {
             item {
                 LibraryRow(
                     cover = null,
@@ -78,13 +105,34 @@ fun LibraryScreen(
                     onClick = onOpenDownloaded
                 )
             }
-            items(vm.playlists, key = { it.id }) { playlist ->
+            if (sort == PlaylistSort.Custom && rows.size > 1) {
+                item {
+                    OrderEditBar(
+                        editing = editing,
+                        onEdit = { editing = true },
+                        onSave = {
+                            vm.reorderLibrary(reorder.order.map { it.url })
+                            editing = false
+                        },
+                        onCancel = {
+                            reorder.order = rows
+                            editing = false
+                        }
+                    )
+                }
+            }
+            items(shown, key = { it.url }) { entry ->
+                val playlist = vm.playlists.firstOrNull { it.id == entry.url } ?: return@items
                 LibraryRow(
-                    cover = PlaylistCovers.uri(LocalContext.current, playlist.id) ?: playlist.tracks.firstOrNull()?.thumbnail,
+                    cover = PlaylistCovers.uri(context, playlist.id) ?: playlist.tracks.firstOrNull()?.thumbnail,
                     fallback = Icons.Default.MusicNote,
                     title = playlist.name,
                     subtitle = songsCountText(playlist.tracks.size),
-                    onClick = { onOpenPlaylist(playlist.id) }
+                    onClick = { onOpenPlaylist(playlist.id) },
+                    modifier = draggedModifier(reorder, entry.url),
+                    dragHandle = if (canDrag) {
+                        { DragHandle(entry.url, reorder, listState) {} }
+                    } else null
                 )
             }
             if (vm.playlists.isEmpty()) {
@@ -119,10 +167,12 @@ fun LibraryRow(
     fallback: ImageVector,
     title: String,
     subtitle: String,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    dragHandle: (@Composable () -> Unit)? = null
 ) {
     Row(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 8.dp),
@@ -155,5 +205,6 @@ fun LibraryRow(
                 color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f)
             )
         }
+        dragHandle?.invoke()
     }
 }

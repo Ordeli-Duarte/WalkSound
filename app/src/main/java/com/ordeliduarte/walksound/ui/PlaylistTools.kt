@@ -313,3 +313,30 @@ fun totalDurationText(vm: PlayerViewModel, tracks: List<Track>): String? {
     return if (minutes >= 60) stringResource(R.string.duration_hours, minutes / 60, minutes % 60)
     else stringResource(R.string.duration_minutes, minutes)
 }
+
+/** Só o botão de ordenar (para a Biblioteca). */
+@Composable
+fun SortButton(sort: PlaylistSort, onSort: (PlaylistSort) -> Unit) {
+    var menu by remember { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { menu = true }) {
+            Icon(Icons.AutoMirrored.Filled.Sort, contentDescription = stringResource(R.string.sort_title))
+        }
+        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+            PlaylistSort.entries.forEach { option ->
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            stringResource(option.label),
+                            color = if (option == sort) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+                        )
+                    },
+                    onClick = {
+                        menu = false
+                        onSort(option)
+                    }
+                )
+            }
+        }
+    }
+}

@@ -411,4 +411,6 @@
     <string name="editor_export">Auf Handy exportieren</string>
     <string name="editor_working">Wird verarbeitet…</string>
     <string name="editor_saved_library">In deinen Downloads gespeichert</string>
+    <string name="error_connection">Verbindungsfehler. Prüfe deine Internetverbindung.</string>
+    <string name="search_retry">Erneut versuchen</string>
 </resources>

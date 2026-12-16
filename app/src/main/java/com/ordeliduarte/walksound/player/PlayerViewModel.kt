@@ -97,11 +97,20 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
                 results = listOf(withContext(Dispatchers.IO) { YouTubeSource.linkInfo(link).first })
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
-                searchError = R.string.search_failed
+                searchError = failureMessage()
             }
             searching = false
         }
     }
+
+    /** Sem internet: mostra o erro de conexão; senão, a falha comum de busca. */
+    private fun failureMessage(): Int {
+        val manager = getApplication<Application>().getSystemService(android.net.ConnectivityManager::class.java)
+        val capabilities = manager?.getNetworkCapabilities(manager.activeNetwork)
+        val online = capabilities?.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET) == true
+        return if (online) R.string.search_failed else R.string.error_connection
+    }
+
     var results by mutableStateOf<List<Track>>(emptyList())
         private set
     var searching by mutableStateOf(false)
@@ -391,7 +400,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
                 if (songs.isEmpty()) searchError = R.string.search_not_found
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
-                searchError = R.string.search_failed
+                searchError = failureMessage()
             }
             searching = false
         }
@@ -490,6 +499,21 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
     fun reorderPlaylist(id: String, urls: List<String>) {
         store.reorderPlaylist(id, urls)
         refreshPlaylists()
+    }
+
+    var librarySort by mutableStateOf(store.librarySort)
+        private set
+    var libraryOrder by mutableStateOf(store.libraryOrder)
+        private set
+
+    fun updateLibrarySort(sort: String) {
+        store.setLibrarySort(sort)
+        librarySort = sort
+    }
+
+    fun reorderLibrary(ids: List<String>) {
+        store.reorderLibrary(ids)
+        libraryOrder = ids
     }
 
     var downloadedSort by mutableStateOf(store.downloadedSort)

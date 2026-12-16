@@ -124,6 +124,8 @@ fun SearchScreen(vm: PlayerViewModel, onOpenArtist: (String) -> Unit) {
             vm.searching -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator()
             }
+            error == R.string.error_connection || error == R.string.search_failed ->
+                ErrorState(stringResource(error), onRetry = { vm.search() })
             error != null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Text(stringResource(error), color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f))
             }

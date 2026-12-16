@@ -1,5 +1,20 @@
 package com.ordeliduarte.walksound.ui
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.layout.offset
+import androidx.compose.material.icons.automirrored.filled.Reply
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.unit.IntOffset
+import kotlin.math.abs
+import kotlin.math.roundToInt
 import com.ordeliduarte.walksound.chat.ChatKeepAliveService
 import androidx.compose.material3.Switch
 import androidx.compose.ui.window.Dialog
@@ -572,6 +587,12 @@ fun ChatScreen(chat: ChatViewModel, vm: PlayerViewModel, summary: ChatSummary, o
             items(shownMessages, key = { it.id }) { message ->
                 val content = message.content
                 val picture = message.file
+                SwipeToReply(
+                    enabled = content is Content.Text || content is Content.Song ||
+                        content is Content.PlaylistShare || content is Content.FilePart,
+                    fromMe = message.fromMe,
+                    onReply = { replyTo = replyPreview(content) }
+                ) {
                 if (content is Content.FilePart && picture != null && content.mime.startsWith("image/")) {
                     PictureMessage(message, picture, onOpen = { viewing = message }) { selected = message }
                 } else if (content is Content.FilePart) {
@@ -580,6 +601,7 @@ fun ChatScreen(chat: ChatViewModel, vm: PlayerViewModel, summary: ChatSummary, o
                     }
                 } else {
                     MessageItem(message, vm, onLongPress = { selected = message })
+                }
                 }
                 val read = chat.friendRead
                 if (read != null && message.id == chat.messages.lastOrNull { it.fromMe && it.tsMs <= read.first }?.id) {
@@ -711,13 +733,7 @@ fun ChatScreen(chat: ChatViewModel, vm: PlayerViewModel, summary: ChatSummary, o
         DeleteMessageDialog(
             fromMe = message.fromMe,
             onReply = {
-                replyTo = when (val c = message.content) {
-                    is Content.Text -> c.text
-                    is Content.Song -> "♪ " + c.track.title
-                    is Content.PlaylistShare -> c.name
-                    is Content.FilePart -> c.name
-                    else -> "…"
-                }.take(120)
+                replyTo = replyPreview(message.content)
                 selected = null
             },
             onForMe = {
@@ -1272,4 +1288,77 @@ private fun ForwardDialog(chat: ChatViewModel, onDismiss: () -> Unit, onPick: (C
         confirmButton = {},
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } }
     )
+}
+
+/** Texto curto da mensagem que está sendo respondida. */
+private fun replyPreview(content: Content?): String = when (content) {
+    is Content.Text -> content.text
+    is Content.Song -> "♪ " + content.track.title
+    is Content.PlaylistShare -> content.name
+    is Content.FilePart -> content.name
+    else -> "…"
+}.take(120)
+
+/**
+ * Arrastar a mensagem para o centro da conversa responde a ela: as da outra pessoa vão para a
+ * direita e as minhas para a esquerda. Ao soltar, a mensagem volta ao lugar.
+ */
+@Composable
+private fun SwipeToReply(enabled: Boolean, fromMe: Boolean, onReply: () -> Unit, content: @Composable () -> Unit) {
+    if (!enabled) {
+        content()
+        return
+    }
+    val limit = with(LocalDensity.current) { 64.dp.toPx() }
+    var offset by remember { mutableFloatStateOf(0f) }
+    var dragging by remember { mutableStateOf(false) }
+    var triggered by remember { mutableStateOf(false) }
+    val shown by animateFloatAsState(
+        targetValue = offset,
+        animationSpec = if (dragging) snap() else spring(),
+        label = "swipe"
+    )
+    val haptic = LocalHapticFeedback.current
+    val onReplyNow by rememberUpdatedState(onReply)
+
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .pointerInput(fromMe) {
+                detectHorizontalDragGestures(
+                    onDragStart = {
+                        dragging = true
+                        triggered = false
+                    },
+                    onDragEnd = {
+                        dragging = false
+                        if (triggered) onReplyNow()
+                        offset = 0f
+                    },
+                    onDragCancel = {
+                        dragging = false
+                        offset = 0f
+                    },
+                    onHorizontalDrag = { change, amount ->
+                        change.consume()
+                        offset = if (fromMe) (offset + amount).coerceIn(-limit * 1.3f, 0f)
+                        else (offset + amount).coerceIn(0f, limit * 1.3f)
+                        val reached = abs(offset) >= limit
+                        if (reached && !triggered) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        triggered = reached
+                    }
+                )
+            }
+    ) {
+        Icon(
+            Icons.AutoMirrored.Filled.Reply,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier
+                .align(if (fromMe) Alignment.CenterEnd else Alignment.CenterStart)
+                .padding(horizontal = 16.dp)
+                .alpha((abs(shown) / limit).coerceIn(0f, 1f))
+        )
+        Box(Modifier.offset { IntOffset(shown.roundToInt(), 0) }) { content() }
+    }
 }

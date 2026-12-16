@@ -412,4 +412,6 @@
     <string name="editor_export">Exporter vers le téléphone</string>
     <string name="editor_working">Traitement…</string>
     <string name="editor_saved_library">Enregistré dans vos téléchargements</string>
+    <string name="error_connection">Erreur de connexion. Vérifiez votre internet.</string>
+    <string name="search_retry">Réessayer</string>
 </resources>

@@ -70,6 +70,12 @@ class LocalStore private constructor(context: Context) {
     private val downloadMap = LinkedHashMap<String, DownloadItem>()
     private val playlistMap = LinkedHashMap<String, Playlist>()
 
+    private var playlistSortValue = "custom"
+    private val playlistOrder = ArrayList<String>()
+
+    val librarySort: String get() = synchronized(this) { playlistSortValue }
+    val libraryOrder: List<String> get() = synchronized(this) { playlistOrder.toList() }
+
     private var downloadedSortValue = "newest"
     private val downloadOrder = ArrayList<String>()
 
@@ -223,6 +229,19 @@ class LocalStore private constructor(context: Context) {
     }
 
     @Synchronized
+    fun setLibrarySort(sort: String) {
+        playlistSortValue = sort
+        save()
+    }
+
+    @Synchronized
+    fun reorderLibrary(ids: List<String>) {
+        playlistOrder.clear()
+        playlistOrder.addAll(ids)
+        save()
+    }
+
+    @Synchronized
     fun setDownloadedSort(sort: String) {
         downloadedSortValue = sort
         save()
@@ -333,6 +352,11 @@ class LocalStore private constructor(context: Context) {
                 }
             }
         }
+        playlistSortValue = root.optString("plSort", "custom")
+        root.optJSONArray("plOrder")?.let { arr ->
+            playlistOrder.clear()
+            for (i in 0 until arr.length()) playlistOrder.add(arr.getString(i))
+        }
         downloadedSortValue = root.optString("dlSort", "newest")
         root.optJSONArray("dlOrder")?.let { arr ->
             downloadOrder.clear()
@@ -434,6 +458,8 @@ class LocalStore private constructor(context: Context) {
             )
         }
         root.put("playlists", playlists)
+        root.put("plSort", playlistSortValue)
+        root.put("plOrder", JSONArray(playlistOrder))
         root.put("dlSort", downloadedSortValue)
         root.put("dlOrder", JSONArray(downloadOrder))
         return root

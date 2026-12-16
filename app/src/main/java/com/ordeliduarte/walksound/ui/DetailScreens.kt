@@ -135,7 +135,7 @@ private fun Centered(content: @Composable () -> Unit) {
 }
 
 /** A música sendo arrastada acompanha o dedo, por cima das outras. */
-private fun draggedModifier(state: ReorderState, url: String): Modifier =
+internal fun draggedModifier(state: ReorderState, url: String): Modifier =
     if (state.draggingUrl == url) {
         Modifier.zIndex(1f).graphicsLayer { translationY = state.offset }
     } else Modifier

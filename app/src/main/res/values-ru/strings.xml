@@ -413,4 +413,6 @@
     <string name="editor_export">Экспорт на телефон</string>
     <string name="editor_working">Обработка…</string>
     <string name="editor_saved_library">Сохранено в загрузки</string>
+    <string name="error_connection">Ошибка соединения. Проверьте интернет.</string>
+    <string name="search_retry">Повторить</string>
 </resources>

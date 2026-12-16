@@ -411,4 +411,6 @@
     <string name="editor_export">Exportar para o celular</string>
     <string name="editor_working">Processando…</string>
     <string name="editor_saved_library">Salva nas suas músicas baixadas</string>
+    <string name="error_connection">Erro de conexão. Verifique sua internet.</string>
+    <string name="search_retry">Tentar novamente</string>
 </resources>
