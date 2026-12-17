@@ -415,4 +415,20 @@
     <string name="editor_saved_library">Сохранено в загрузки</string>
     <string name="error_connection">Ошибка соединения. Проверьте интернет.</string>
     <string name="search_retry">Повторить</string>
+    <string name="genre_title">Обзор по жанрам</string>
+    <string name="wrapped_title">Итоги года</string>
+    <string name="wrapped_empty">Послушайте несколько песен, и здесь появятся ваши итоги.</string>
+    <string name="wrapped_minutes">Прослушано минут: %1$d</string>
+    <string name="wrapped_plays">Воспроизведено песен: %1$d</string>
+    <string name="wrapped_top_genre">Любимый жанр</string>
+    <string name="wrapped_top_artists">Лучшие исполнители</string>
+    <string name="wrapped_top_songs">Лучшие песни</string>
+    <string name="wrapped_top_genres">Лучшие жанры</string>
+    <string name="wrapped_export">Экспорт файла прослушиваний (TXT)</string>
+    <string name="voice_record">Записать голосовое сообщение</string>
+    <string name="voice_cancel">Отменить</string>
+    <string name="voice_pause">Пауза</string>
+    <string name="voice_resume">Продолжить</string>
+    <string name="voice_play">Играть</string>
+    <string name="voice_pause_play">Пауза</string>
 </resources>

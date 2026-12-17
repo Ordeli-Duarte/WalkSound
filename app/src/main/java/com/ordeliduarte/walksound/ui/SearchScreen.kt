@@ -1,5 +1,8 @@
 package com.ordeliduarte.walksound.ui
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Surface
 import androidx.compose.material3.FilterChip
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -237,30 +240,70 @@ private fun ImportPanel(vm: PlayerViewModel) {
 }
 
 /** Pesquisas recentes, com opção de apagar uma ou todas. */
+private val GENRES = listOf(
+    "Pop" to "pop hits", "Rock" to "rock classics", "Hip Hop" to "hip hop hits", "Rap" to "rap nacional",
+    "Funk" to "funk brasil", "Sertanejo" to "sertanejo hits", "MPB" to "MPB", "Samba" to "samba",
+    "Pagode" to "pagode", "Forró" to "forró", "Electronic" to "electronic dance music", "Lo-fi" to "lofi hip hop",
+    "Jazz" to "jazz", "Classical" to "classical music", "Reggae" to "reggae", "Metal" to "heavy metal",
+    "R&B" to "r&b soul", "Indie" to "indie", "K-Pop" to "k-pop", "Gospel" to "gospel"
+)
+
+/** Gêneros para explorar e, embaixo, o histórico de pesquisas. */
 @Composable
 private fun HistoryList(vm: PlayerViewModel) {
-    if (vm.searchHistory.isEmpty()) {
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+    LazyColumn(Modifier.fillMaxSize()) {
+        item {
             Text(
-                stringResource(R.string.search_history_empty),
-                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f)
-            )
-        }
-        return
-    }
-    Column(Modifier.fillMaxSize()) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                stringResource(R.string.search_history_title),
+                stringResource(R.string.genre_title),
                 style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 8.dp)
             )
-            TextButton(onClick = vm::clearHistory) { Text(stringResource(R.string.search_history_clear)) }
         }
-        LazyColumn(Modifier.fillMaxSize()) {
+        items(GENRES.chunked(2)) { row ->
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                row.forEach { (label, query) ->
+                    Surface(
+                        onClick = { vm.searchFor(query) },
+                        shape = RoundedCornerShape(14.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainer,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text(
+                            label,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)
+                        )
+                    }
+                }
+                if (row.size == 1) Spacer(Modifier.weight(1f))
+            }
+        }
+        if (vm.searchHistory.isEmpty()) {
+            item {
+                Text(
+                    stringResource(R.string.search_history_empty),
+                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f),
+                    modifier = Modifier.padding(16.dp)
+                )
+            }
+        } else {
+            item {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        stringResource(R.string.search_history_title),
+                        style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.weight(1f)
+                    )
+                    TextButton(onClick = vm::clearHistory) { Text(stringResource(R.string.search_history_clear)) }
+                }
+            }
             items(vm.searchHistory) { text ->
                 Row(
                     modifier = Modifier
@@ -275,12 +318,7 @@ private fun HistoryList(vm: PlayerViewModel) {
                         tint = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f)
                     )
                     Spacer(Modifier.width(16.dp))
-                    Text(
-                        text,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f)
-                    )
+                    Text(text, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                     IconButton(onClick = { vm.removeFromHistory(text) }) {
                         Icon(Icons.Default.Close, contentDescription = stringResource(R.string.search_remove))
                     }

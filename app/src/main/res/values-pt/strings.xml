@@ -413,4 +413,20 @@
     <string name="editor_saved_library">Salva nas suas músicas baixadas</string>
     <string name="error_connection">Erro de conexão. Verifique sua internet.</string>
     <string name="search_retry">Tentar novamente</string>
+    <string name="genre_title">Explorar por gênero</string>
+    <string name="wrapped_title">Retrospectiva</string>
+    <string name="wrapped_empty">Ouça algumas músicas e sua retrospectiva aparece aqui.</string>
+    <string name="wrapped_minutes">%1$d minutos ouvidos</string>
+    <string name="wrapped_plays">%1$d músicas tocadas</string>
+    <string name="wrapped_top_genre">Gênero favorito</string>
+    <string name="wrapped_top_artists">Artistas mais ouvidos</string>
+    <string name="wrapped_top_songs">Músicas mais ouvidas</string>
+    <string name="wrapped_top_genres">Gêneros mais ouvidos</string>
+    <string name="wrapped_export">Exportar arquivo de escuta (TXT)</string>
+    <string name="voice_record">Gravar mensagem de voz</string>
+    <string name="voice_cancel">Descartar</string>
+    <string name="voice_pause">Pausar</string>
+    <string name="voice_resume">Continuar</string>
+    <string name="voice_play">Tocar</string>
+    <string name="voice_pause_play">Pausar</string>
 </resources>

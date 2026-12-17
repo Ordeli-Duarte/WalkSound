@@ -1,5 +1,11 @@
 package com.ordeliduarte.walksound.ui
 
+import android.Manifest
+import android.content.pm.PackageManager
+import androidx.core.content.ContextCompat
+import androidx.compose.material.icons.filled.Mic
+import com.ordeliduarte.walksound.chat.VoiceRecorder
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
@@ -366,6 +372,7 @@ private fun ChatList(chat: ChatViewModel, vm: PlayerViewModel, onOpenChat: (Chat
 
         items(chat.chats, key = { it.chatId }) { item ->
             val name = chat.displayName(item.otherId)
+            Column {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -405,6 +412,9 @@ private fun ChatList(chat: ChatViewModel, vm: PlayerViewModel, onOpenChat: (Chat
                         )
                     }
                 }
+            }
+            // Linha fininha na cor de destaque separando as conversas
+            HorizontalDivider(thickness = 0.5.dp, color = MaterialTheme.colorScheme.primary.copy(alpha = 0.55f))
             }
         }
     }
@@ -487,6 +497,13 @@ fun ChatScreen(chat: ChatViewModel, vm: PlayerViewModel, summary: ChatSummary, o
     var searching by remember { mutableStateOf(false) }
     var search by remember { mutableStateOf("") }
     var replyTo by remember { mutableStateOf<String?>(null) }
+    val context0 = LocalContext.current
+    val voice = remember { VoiceRecorder(context0) }
+    var recording by remember { mutableStateOf(false) }
+    DisposableEffect(Unit) { onDispose { if (voice.active) voice.cancel() } }
+    val micPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted && voice.start()) recording = true
+    }
     var saving by remember { mutableStateOf<File?>(null) }
     var viewing by remember { mutableStateOf<UiMessage?>(null) }
     var forwarding by remember { mutableStateOf<UiMessage?>(null) }
@@ -542,7 +559,7 @@ fun ChatScreen(chat: ChatViewModel, vm: PlayerViewModel, summary: ChatSummary, o
                 }
                 PeerAvatar(chat, current.otherId, 36.dp, Modifier.clickable { profileDialog = true })
                 Spacer(Modifier.width(10.dp))
-                Text(name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f).clickable { profileDialog = true }, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 IconButton(onClick = { searching = !searching; search = "" }) {
                     Icon(Icons.Default.Search, contentDescription = stringResource(R.string.chat_search))
                 }
@@ -597,7 +614,7 @@ fun ChatScreen(chat: ChatViewModel, vm: PlayerViewModel, summary: ChatSummary, o
                     PictureMessage(message, picture, onOpen = { viewing = message }) { selected = message }
                 } else if (content is Content.FilePart) {
                     Bubble(message, { selected = message }) {
-                        FileCard(chat, message, content) { save(message) }
+                        FileCard(chat, vm, message, content) { save(message) }
                     }
                 } else {
                     MessageItem(message, vm, onLongPress = { selected = message })
@@ -659,7 +676,7 @@ fun ChatScreen(chat: ChatViewModel, vm: PlayerViewModel, summary: ChatSummary, o
             }
             else -> Surface(color = MaterialTheme.colorScheme.surface.copy(alpha = 0.95f), modifier = Modifier.fillMaxWidth()) {
                 Row(Modifier.padding(8.dp), verticalAlignment = Alignment.Bottom) {
-                    Box {
+                    if (!recording) Box {
                         IconButton(onClick = { attachMenu = true }) {
                             Icon(Icons.Default.Add, contentDescription = stringResource(R.string.chat_attach))
                         }
@@ -670,7 +687,18 @@ fun ChatScreen(chat: ChatViewModel, vm: PlayerViewModel, summary: ChatSummary, o
                             DropdownMenuItem(text = { Text(stringResource(R.string.chat_collab)) }, onClick = { attachMenu = false; collabDialog = true })
                         }
                     }
-                    OutlinedTextField(
+                    if (recording) {
+                        RecordingBar(
+                            voice,
+                            modifier = Modifier.weight(1f),
+                            onCancel = { recording = false },
+                            onSend = { file ->
+                                recording = false
+                                val stamp = java.text.SimpleDateFormat("yyyyMMdd-HHmmss", java.util.Locale.US).format(java.util.Date())
+                                chat.forwardFile(current, file, "voz-$stamp.m4a", "audio/mp4")
+                            }
+                        )
+                    } else OutlinedTextField(
                         value = text,
                         onValueChange = { text = it.take(2000) },
                         modifier = Modifier.weight(1f),
@@ -678,14 +706,24 @@ fun ChatScreen(chat: ChatViewModel, vm: PlayerViewModel, summary: ChatSummary, o
                         maxLines = 4,
                         shape = RoundedCornerShape(24.dp)
                     )
-                    IconButton(
-                        onClick = {
-                            chat.sendText(text, replyTo.orEmpty())
-                            replyTo = null
-                            text = ""
-                        },
-                        enabled = text.isNotBlank()
-                    ) { Icon(Icons.AutoMirrored.Filled.Send, contentDescription = stringResource(R.string.chat_send)) }
+                    if (!recording && text.isBlank()) {
+                        // Sem texto, o botão de enviar vira o microfone
+                        IconButton(onClick = {
+                            if (ContextCompat.checkSelfPermission(context0, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+                                if (voice.start()) recording = true
+                            } else {
+                                micPermission.launch(Manifest.permission.RECORD_AUDIO)
+                            }
+                        }) { Icon(Icons.Default.Mic, contentDescription = stringResource(R.string.voice_record)) }
+                    } else if (!recording) {
+                        IconButton(
+                            onClick = {
+                                chat.sendText(text, replyTo.orEmpty())
+                                replyTo = null
+                                text = ""
+                            }
+                        ) { Icon(Icons.AutoMirrored.Filled.Send, contentDescription = stringResource(R.string.chat_send)) }
+                    }
                 }
             }
         }
@@ -1172,8 +1210,13 @@ fun PeerAvatar(chat: ChatViewModel, otherId: String, size: Dp, modifier: Modifie
 
 /** Imagem aparece na conversa; qualquer arquivo pode ser salvo no celular. */
 @Composable
-private fun FileCard(chat: ChatViewModel, message: UiMessage, part: Content.FilePart, onSave: () -> Unit) {
+private fun FileCard(chat: ChatViewModel, vm: PlayerViewModel, message: UiMessage, part: Content.FilePart, onSave: () -> Unit) {
     val file = message.file
+    if (file != null && part.mime.startsWith("audio/")) {
+        // Mensagem de voz: toca aqui mesmo (a música do app pausa)
+        VoiceBubble(file) { if (vm.isPlaying) vm.togglePlay() }
+        return
+    }
     if (file != null && part.mime.startsWith("image/")) {
         AsyncImage(
             model = file,

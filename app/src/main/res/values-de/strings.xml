@@ -413,4 +413,20 @@
     <string name="editor_saved_library">In deinen Downloads gespeichert</string>
     <string name="error_connection">Verbindungsfehler. Prüfe deine Internetverbindung.</string>
     <string name="search_retry">Erneut versuchen</string>
+    <string name="genre_title">Nach Genre entdecken</string>
+    <string name="wrapped_title">Jahresrückblick</string>
+    <string name="wrapped_empty">Höre ein paar Songs, dann erscheint hier dein Rückblick.</string>
+    <string name="wrapped_minutes">%1$d Minuten gehört</string>
+    <string name="wrapped_plays">%1$d Songs gespielt</string>
+    <string name="wrapped_top_genre">Lieblingsgenre</string>
+    <string name="wrapped_top_artists">Meistgehörte Künstler</string>
+    <string name="wrapped_top_songs">Meistgehörte Songs</string>
+    <string name="wrapped_top_genres">Meistgehörte Genres</string>
+    <string name="wrapped_export">Hördatei exportieren (TXT)</string>
+    <string name="voice_record">Sprachnachricht aufnehmen</string>
+    <string name="voice_cancel">Verwerfen</string>
+    <string name="voice_pause">Pause</string>
+    <string name="voice_resume">Fortsetzen</string>
+    <string name="voice_play">Abspielen</string>
+    <string name="voice_pause_play">Pause</string>
 </resources>

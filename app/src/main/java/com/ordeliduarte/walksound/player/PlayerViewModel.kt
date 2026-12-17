@@ -1,5 +1,7 @@
 package com.ordeliduarte.walksound.player
 
+import com.ordeliduarte.walksound.data.Listen
+import com.ordeliduarte.walksound.data.ListenLog
 import com.ordeliduarte.walksound.data.containsSong
 import android.app.Application
 import android.content.ComponentName
@@ -208,7 +210,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
             countJob = viewModelScope.launch {
                 delay(20_000)
                 val current = controller?.currentMediaItem
-                if (current != null && current.mediaId == id) recordPlay(current)
+                if (current != null && current.mediaId == id) recordPlay(current, controller?.duration ?: -1L)
             }
         }
 
@@ -324,8 +326,17 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         recommended = emptyList()
     }
 
-    private fun recordPlay(item: MediaItem) {
+    private fun recordPlay(item: MediaItem, durationMs: Long) {
         val meta = item.mediaMetadata
+        // Anota no arquivo da retrospectiva (com o gênero, se der para descobrir)
+        val context = getApplication<Application>()
+        val artist = ListenLog.artistName(meta.artist?.toString().orEmpty())
+        val title = meta.title?.toString().orEmpty()
+        val seconds = if (durationMs > 0) durationMs / 1000 else 0L
+        viewModelScope.launch(Dispatchers.IO) {
+            val genre = ListenLog.genreOf(context, artist, title)
+            ListenLog.append(context, Listen(System.currentTimeMillis(), artist, title, genre, seconds))
+        }
         store.recordPlay(
             Track(
                 url = item.mediaId,

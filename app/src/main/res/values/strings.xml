@@ -414,4 +414,20 @@
     <string name="editor_saved_library">Saved to your downloads</string>
     <string name="error_connection">Connection error. Check your internet.</string>
     <string name="search_retry">Try again</string>
+    <string name="genre_title">Explore by genre</string>
+    <string name="wrapped_title">Wrapped</string>
+    <string name="wrapped_empty">Listen to some songs and your recap will appear here.</string>
+    <string name="wrapped_minutes">%1$d minutes listened</string>
+    <string name="wrapped_plays">%1$d songs played</string>
+    <string name="wrapped_top_genre">Top genre</string>
+    <string name="wrapped_top_artists">Top artists</string>
+    <string name="wrapped_top_songs">Top songs</string>
+    <string name="wrapped_top_genres">Top genres</string>
+    <string name="wrapped_export">Export listening file (TXT)</string>
+    <string name="voice_record">Record voice message</string>
+    <string name="voice_cancel">Discard</string>
+    <string name="voice_pause">Pause</string>
+    <string name="voice_resume">Resume</string>
+    <string name="voice_play">Play</string>
+    <string name="voice_pause_play">Pause</string>
 </resources>
