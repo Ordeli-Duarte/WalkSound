@@ -430,4 +430,15 @@
     <string name="voice_resume">Reprendre</string>
     <string name="voice_play">Lire</string>
     <string name="voice_pause_play">Pause</string>
+    <string name="wrapped_open">Voir ma rétrospective</string>
+    <string name="wrapped_locked">Votre rétrospective %1$d s’ouvre le %2$s, en même temps que celle de Spotify.</string>
+    <string name="wrapped_story_intro">Votre année en musique, en quelques cartes.
+Touchez pour avancer.</string>
+    <string name="wrapped_story_listened">Vous avez écouté</string>
+    <string name="wrapped_story_minutes_unit">minutes de musique</string>
+    <string name="wrapped_story_top_artist">Votre artiste préféré</string>
+    <string name="wrapped_story_top_song">Votre titre préféré</string>
+    <string name="wrapped_story_top_genre">Votre genre préféré</string>
+    <string name="wrapped_story_summary">Votre année en musique</string>
+    <string name="wrapped_story_times">%1$d écoutes</string>
 </resources>

@@ -430,4 +430,15 @@
     <string name="voice_resume">Resume</string>
     <string name="voice_play">Play</string>
     <string name="voice_pause_play">Pause</string>
+    <string name="wrapped_open">See my recap</string>
+    <string name="wrapped_locked">Your %1$d recap opens on %2$s, together with Spotify’s.</string>
+    <string name="wrapped_story_intro">Your year in music, in a few cards.
+Tap to go forward.</string>
+    <string name="wrapped_story_listened">You listened to</string>
+    <string name="wrapped_story_minutes_unit">minutes of music</string>
+    <string name="wrapped_story_top_artist">Your top artist</string>
+    <string name="wrapped_story_top_song">Your top song</string>
+    <string name="wrapped_story_top_genre">Your top genre</string>
+    <string name="wrapped_story_summary">Your year in music</string>
+    <string name="wrapped_story_times">%1$d plays</string>
 </resources>

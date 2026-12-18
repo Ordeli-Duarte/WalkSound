@@ -248,40 +248,10 @@ private val GENRES = listOf(
     "R&B" to "r&b soul", "Indie" to "indie", "K-Pop" to "k-pop", "Gospel" to "gospel"
 )
 
-/** Gêneros para explorar e, embaixo, o histórico de pesquisas. */
+/** Histórico de pesquisas e, embaixo, os gêneros para explorar. */
 @Composable
 private fun HistoryList(vm: PlayerViewModel) {
     LazyColumn(Modifier.fillMaxSize()) {
-        item {
-            Text(
-                stringResource(R.string.genre_title),
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 8.dp)
-            )
-        }
-        items(GENRES.chunked(2)) { row ->
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                row.forEach { (label, query) ->
-                    Surface(
-                        onClick = { vm.searchFor(query) },
-                        shape = RoundedCornerShape(14.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainer,
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Text(
-                            label,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)
-                        )
-                    }
-                }
-                if (row.size == 1) Spacer(Modifier.weight(1f))
-            }
-        }
         if (vm.searchHistory.isEmpty()) {
             item {
                 Text(
@@ -323,6 +293,36 @@ private fun HistoryList(vm: PlayerViewModel) {
                         Icon(Icons.Default.Close, contentDescription = stringResource(R.string.search_remove))
                     }
                 }
+            }
+        }
+        item {
+            Text(
+                stringResource(R.string.genre_title),
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 8.dp)
+            )
+        }
+        items(GENRES.chunked(2)) { row ->
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                row.forEach { (label, query) ->
+                    Surface(
+                        onClick = { vm.searchFor(query) },
+                        shape = RoundedCornerShape(14.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainer,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text(
+                            label,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)
+                        )
+                    }
+                }
+                if (row.size == 1) Spacer(Modifier.weight(1f))
             }
         }
     }
