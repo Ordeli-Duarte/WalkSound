@@ -84,7 +84,11 @@ fun TrackRow(
     modifier: Modifier = Modifier,
     /** É a música em reprodução: o nome fica destacado na cor escolhida. */
     playing: Boolean = false,
-    dragHandle: (@Composable () -> Unit)? = null
+    dragHandle: (@Composable () -> Unit)? = null,
+    /** Linha extra embaixo do artista (por exemplo, quem adicionou a música). */
+    note: String? = null,
+    /** Pequeno selo antes do menu (por exemplo, a foto de quem adicionou). */
+    badge: (@Composable () -> Unit)? = null
 ) {
     var menu by remember { mutableStateOf(false) }
 
@@ -134,7 +138,17 @@ fun TrackRow(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f)
             )
+            if (note != null) {
+                Text(
+                    note,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
         }
+        badge?.invoke()
         if (showDuration && track.durationSec > 0) {
             Spacer(Modifier.width(8.dp))
             Text(

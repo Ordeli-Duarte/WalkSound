@@ -1,5 +1,9 @@
 package com.ordeliduarte.walksound.ui
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.draw.clip
+import androidx.compose.material.icons.filled.Person
 import android.content.Context
 import android.net.Uri
 import android.widget.Toast
@@ -175,4 +179,25 @@ fun SharePlaylistDialog(chat: ChatViewModel, playlist: Playlist, onDismiss: () -
         confirmButton = {},
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } }
     )
+}
+
+/** Minha foto de perfil (ou um ícone, se ainda não escolhi). */
+@Composable
+fun MyAvatar(size: androidx.compose.ui.unit.Dp) {
+    val context = LocalContext.current
+    val file = remember { File(context.filesDir, "profile.jpg").takeIf { it.exists() } }
+    androidx.compose.foundation.layout.Box(
+        modifier = Modifier
+            .padding(horizontal = 4.dp)
+            .size(size)
+            .clip(androidx.compose.foundation.shape.CircleShape)
+            .background(androidx.compose.material3.MaterialTheme.colorScheme.surfaceVariant),
+        contentAlignment = androidx.compose.ui.Alignment.Center
+    ) {
+        if (file != null) {
+            coil.compose.AsyncImage(model = file, contentDescription = null, contentScale = androidx.compose.ui.layout.ContentScale.Crop, modifier = Modifier.size(size))
+        } else {
+            androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Default.Person, contentDescription = null, modifier = Modifier.size(size * 0.7f))
+        }
+    }
 }

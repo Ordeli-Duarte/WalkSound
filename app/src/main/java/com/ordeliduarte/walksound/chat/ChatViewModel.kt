@@ -350,6 +350,14 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
                 ?.let { if (it is Content.FilePart) it.copy(data = "") else it }
                 ?.also { opened[raw.id] = it })
         }
+        // Reações: vale a última de cada pessoa em cada mensagem
+        val reacts = HashMap<String, HashMap<String, String>>()
+        alive.forEach { raw ->
+            (contents[raw.id] as? Content.Reaction)?.let { r ->
+                val byPerson = reacts.getOrPut(r.targetId) { HashMap() }
+                if (r.emoji.isEmpty()) byPerson.remove(raw.from) else byPerson[raw.from] = r.emoji
+            }
+        }
         val deletions = alive.mapNotNull { raw -> (contents[raw.id] as? Content.Delete)?.let { raw.from to it } }
         val deleted = alive.filter { raw ->
             val part = contents[raw.id] as? Content.FilePart
@@ -378,10 +386,11 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
             if (content is Content.Profile && !fromMe) profile = raw.id to content
             // Perfil e foto de fundo não aparecem como mensagens
             if (raw.id in hidden || content is Content.Profile || content is Content.Wallpaper || content is Content.Read ||
-                content is Content.Delete ||
+                content is Content.Delete || content is Content.Reaction ||
                 (content is Content.FilePart && content.index != 0)
             ) null
             else UiMessage(raw.id, fromMe, raw.tsMs, content, ChatRepository.isTemporary(raw))
+                .copy(reactions = reacts[raw.id].orEmpty())
         }
         if (changed) saveSeen(seen)
         timer?.let { setTimerLocal(chat.chatId, it) }
@@ -868,6 +877,21 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
         saveMap("pname", names)
         local.edit().remove("pmsg:${chat.otherId}").remove("psent:${chat.chatId}").apply()
         mediaVersion++
+    }
+
+    /** Reage com um emoji; tocar no mesmo emoji de novo tira a reação. */
+    fun react(message: UiMessage, emoji: String) {
+        val chat = current ?: return
+        val me = myId ?: return
+        val value = if (message.reactions[me] == emoji) "" else emoji
+        viewModelScope.launch {
+            try {
+                ChatRepository.send(chat.chatId, chat.otherId, Content.Reaction(message.id, value))
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+                error = R.string.chat_error
+            }
+        }
     }
 
     fun timerOf(chatId: String): Long = timers[chatId]?.toLongOrNull() ?: 0L

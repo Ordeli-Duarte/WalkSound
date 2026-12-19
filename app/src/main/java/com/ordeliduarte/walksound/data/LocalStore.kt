@@ -31,7 +31,9 @@ data class Playlist(
     /** Ordem escolhida na tela (custom, az, newest, oldest, played). */
     val sort: String = "custom",
     /** Quando cada música entrou na playlist. */
-    val addedAt: Map<String, Long> = emptyMap()
+    val addedAt: Map<String, Long> = emptyMap(),
+    /** Playlist em conjunto: quem pôs cada música ("me" ou "other"), pela chave da música. */
+    val adders: Map<String, String> = emptyMap()
 )
 
 /** Uma música baixada (ou que falhou ao baixar). */
@@ -201,7 +203,12 @@ class LocalStore private constructor(context: Context) {
     fun addToPlaylist(id: String, tracks: List<Track>) {
         val p = playlistMap[id] ?: return
         val added = tracks.filter { !p.tracks.containsSong(it.url) }.distinctBy { songKey(it.url) }
-        playlistMap[id] = p.copy(tracks = p.tracks + added, addedAt = p.addedAt + stamps(added))
+        playlistMap[id] = p.copy(
+            tracks = p.tracks + added,
+            addedAt = p.addedAt + stamps(added),
+            // Em playlist conjunta, o que eu adiciono aqui fica marcado como meu
+            adders = if (p.sharedWith != null) p.adders + added.associate { songKey(it.url) to "me" } else p.adders
+        )
         save()
     }
 
@@ -279,7 +286,11 @@ class LocalStore private constructor(context: Context) {
         }
         val p = playlistMap.getValue(id)
         if (!p.tracks.containsSong(track.url)) {
-            playlistMap[id] = p.copy(tracks = p.tracks + track, addedAt = p.addedAt + stamps(listOf(track)))
+            playlistMap[id] = p.copy(
+                tracks = p.tracks + track,
+                addedAt = p.addedAt + stamps(listOf(track)),
+                adders = p.adders + (songKey(track.url) to "other")
+            )
         }
         save()
     }
@@ -368,12 +379,14 @@ class LocalStore private constructor(context: Context) {
                 val id = o.getString("id")
                 val tracks = ArrayList<Track>()
                 val added = HashMap<String, Long>()
+                val adders = HashMap<String, String>()
                 val created = o.optLong("created", 0L)
                 o.optJSONArray("tracks")?.let { ta ->
                     for (j in 0 until ta.length()) {
                         val t = ta.getJSONObject(j)
                         // Playlists antigas não tinham a data: usa a posição
                         added[t.getString("url")] = t.optLong("added", created + j)
+                        t.optString("by", "").takeIf { it.isNotEmpty() }?.let { adders[songKey(t.getString("url"))] = it }
                         tracks.add(
                             Track(
                                 url = t.getString("url"),
@@ -389,7 +402,8 @@ class LocalStore private constructor(context: Context) {
                     id, o.optString("name", "Playlist"), tracks, o.optLong("created", 0L),
                     o.optString("shared", "").ifEmpty { null },
                     o.optString("sort", "custom"),
-                    added
+                    added,
+                    adders
                 )
             }
         }
@@ -444,6 +458,7 @@ class LocalStore private constructor(context: Context) {
                         .put("artist", t.artist)
                         .put("dur", t.durationSec)
                         .put("added", p.addedAt[t.url] ?: p.createdAt)
+                        .put("by", p.adders[songKey(t.url)] ?: "")
                         .put("thumb", t.thumbnail ?: "")
                 )
             }

@@ -441,4 +441,6 @@ Touchez pour avancer.</string>
     <string name="wrapped_story_top_genre">Votre genre préféré</string>
     <string name="wrapped_story_summary">Votre année en musique</string>
     <string name="wrapped_story_times">%1$d écoutes</string>
+    <string name="playlist_added_by">Ajouté par %1$s</string>
+    <string name="playlist_shared_with">Partagée avec %1$s</string>
 </resources>

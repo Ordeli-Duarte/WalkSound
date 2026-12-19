@@ -442,4 +442,6 @@
     <string name="wrapped_story_top_genre">Ваш любимый жанр</string>
     <string name="wrapped_story_summary">Ваш год в музыке</string>
     <string name="wrapped_story_times">%1$d раз</string>
+    <string name="playlist_added_by">Добавил(а): %1$s</string>
+    <string name="playlist_shared_with">Общий плейлист с %1$s</string>
 </resources>

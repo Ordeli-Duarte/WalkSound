@@ -212,6 +212,13 @@ fun PlaylistPage(vm: PlayerViewModel, chat: ChatViewModel, id: String, onBack: (
                             .clickable { choosingCover = true }
                     )
                     TextButton(onClick = { choosingCover = true }) { Text(stringResource(R.string.cover_change)) }
+                    if (playlist.sharedWith != null) {
+                        Text(
+                            stringResource(R.string.playlist_shared_with, chat.displayName(playlist.sharedWith)),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
                     Text(playlist.name, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                     Text(
                         listOfNotNull(songsCountText(tracks.size), totalDurationText(vm, tracks)).joinToString(" · "),
@@ -271,6 +278,8 @@ fun PlaylistPage(vm: PlayerViewModel, chat: ChatViewModel, id: String, onBack: (
                     onClick = { vm.playTracks(shown, index) },
                     modifier = draggedModifier(reorder, track.url),
                     playing = track.url == vm.currentId,
+                    note = adderNote(chat, playlist, track),
+                    badge = adderBadge(chat, playlist, track),
                     dragHandle = if (canDrag) {
                         { DragHandle(track.url, reorder, listState) {} }
                     } else null
@@ -620,4 +629,26 @@ fun AlbumPage(vm: PlayerViewModel, album: AlbumItem, onBack: () -> Unit) {
         }
     }
     AddToPlaylistDialog(vm, addTarget) { addTarget = null }
+}
+
+/** "Adicionada por Você/Nome", só nas playlists em conjunto. */
+@Composable
+private fun adderNote(chat: ChatViewModel, playlist: com.ordeliduarte.walksound.data.Playlist, track: com.ordeliduarte.walksound.data.Track): String? {
+    val friend = playlist.sharedWith ?: return null
+    val who = when (playlist.adders[com.ordeliduarte.walksound.data.songKey(track.url)]) {
+        "me" -> stringResource(R.string.group_you)
+        "other" -> chat.displayName(friend)
+        else -> return null
+    }
+    return stringResource(R.string.playlist_added_by, who)
+}
+
+/** Foto de quem adicionou a música. */
+private fun adderBadge(chat: ChatViewModel, playlist: com.ordeliduarte.walksound.data.Playlist, track: com.ordeliduarte.walksound.data.Track): (@Composable () -> Unit)? {
+    val friend = playlist.sharedWith ?: return null
+    return when (playlist.adders[com.ordeliduarte.walksound.data.songKey(track.url)]) {
+        "me" -> { { MyAvatar(24.dp) } }
+        "other" -> { { PeerAvatar(chat, friend, 24.dp) } }
+        else -> null
+    }
 }

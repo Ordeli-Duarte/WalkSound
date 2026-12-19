@@ -1,5 +1,6 @@
 package com.ordeliduarte.walksound.ui
 
+import androidx.compose.ui.unit.sp
 import android.Manifest
 import android.content.pm.PackageManager
 import androidx.core.content.ContextCompat
@@ -620,6 +621,9 @@ fun ChatScreen(chat: ChatViewModel, vm: PlayerViewModel, summary: ChatSummary, o
                     MessageItem(message, vm, onLongPress = { selected = message })
                 }
                 }
+                if (message.reactions.isNotEmpty()) {
+                    ReactionChips(message, chat.myId.orEmpty()) { chat.react(message, it) }
+                }
                 val read = chat.friendRead
                 if (read != null && message.id == chat.messages.lastOrNull { it.fromMe && it.tsMs <= read.first }?.id) {
                     SeenLabel(read.second)
@@ -770,6 +774,11 @@ fun ChatScreen(chat: ChatViewModel, vm: PlayerViewModel, summary: ChatSummary, o
     selected?.let { message ->
         DeleteMessageDialog(
             fromMe = message.fromMe,
+            myReaction = chat.myId?.let { message.reactions[it] },
+            onReact = { emoji ->
+                chat.react(message, emoji)
+                selected = null
+            },
             onReply = {
                 replyTo = replyPreview(message.content)
                 selected = null
@@ -925,7 +934,7 @@ private fun MessageItem(message: UiMessage, vm: PlayerViewModel, onLongPress: ()
         }
         is Content.Background -> SystemLine(stringResource(R.string.chat_bg_changed))
         // Não aparecem na conversa (o ViewModel já filtra)
-        is Content.Profile, is Content.Wallpaper, is Content.Read, is Content.Delete, is Content.FilePart -> Unit
+        is Content.Profile, is Content.Wallpaper, is Content.Read, is Content.Delete, is Content.Reaction, is Content.FilePart -> Unit
         is Content.Timer -> SystemLine(
             if (content.seconds > 0) stringResource(R.string.chat_temporary_on, timerLabel(content.seconds))
             else stringResource(R.string.chat_temporary_off)
@@ -1063,12 +1072,13 @@ private fun TimerDialog(selected: Long, onPick: (Long) -> Unit, onDismiss: () ->
 }
 
 @Composable
-private fun DeleteMessageDialog(fromMe: Boolean, onReply: () -> Unit, onForMe: () -> Unit, onForEveryone: () -> Unit, onDismiss: () -> Unit) {
+private fun DeleteMessageDialog(fromMe: Boolean, myReaction: String?, onReact: (String) -> Unit, onReply: () -> Unit, onForMe: () -> Unit, onForEveryone: () -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.chat_message_options)) },
         text = {
             Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.End) {
+                EmojiPicker(myReaction, onReact)
                 TextButton(onClick = onReply) { Text(stringResource(R.string.chat_reply)) }
                 TextButton(onClick = onForMe) { Text(stringResource(R.string.chat_delete_for_me)) }
                 if (fromMe) {
@@ -1403,5 +1413,69 @@ private fun SwipeToReply(enabled: Boolean, fromMe: Boolean, onReply: () -> Unit,
                 .alpha((abs(shown) / limit).coerceIn(0f, 1f))
         )
         Box(Modifier.offset { IntOffset(shown.roundToInt(), 0) }) { content() }
+    }
+}
+
+private val QUICK_EMOJIS = listOf("👍", "❤️", "😂", "😮", "😢", "🙏")
+private val MORE_EMOJIS = listOf(
+    "🔥", "👏", "🎉", "😍", "🥰", "😎", "🤔", "😅", "😭", "😡", "🤯", "🥹",
+    "💯", "👀", "🙌", "🎶", "🎧", "✨", "💔", "😴", "🤝", "👎", "😘", "🤗"
+)
+
+/** Emojis rápidos como no WhatsApp; o "+" abre mais opções. Tocar no seu emoji tira a reação. */
+@Composable
+private fun EmojiPicker(selected: String?, onPick: (String) -> Unit) {
+    var more by remember { mutableStateOf(false) }
+    @Composable
+    fun Emoji(emoji: String) {
+        Text(
+            emoji,
+            fontSize = 26.sp,
+            modifier = Modifier
+                .clip(CircleShape)
+                .background(if (emoji == selected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent)
+                .clickable { onPick(emoji) }
+                .padding(6.dp)
+        )
+    }
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+        QUICK_EMOJIS.forEach { Emoji(it) }
+        Text(
+            if (more) "−" else "+",
+            fontSize = 24.sp,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.clip(CircleShape).clickable { more = !more }.padding(horizontal = 10.dp, vertical = 4.dp)
+        )
+    }
+    if (more) {
+        MORE_EMOJIS.chunked(6).forEach { row ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) { row.forEach { Emoji(it) } }
+        }
+    }
+}
+
+/** As reações aparecem coladas embaixo da mensagem, com o número quando há mais de uma pessoa. */
+@Composable
+private fun ReactionChips(message: UiMessage, me: String, onTap: (String) -> Unit) {
+    val counts = message.reactions.values.groupingBy { it }.eachCount()
+    val mine = message.reactions[me]
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+        horizontalArrangement = if (message.fromMe) Arrangement.End else Arrangement.Start
+    ) {
+        counts.forEach { (emoji, count) ->
+            Surface(
+                onClick = { onTap(emoji) },
+                shape = RoundedCornerShape(12.dp),
+                color = if (emoji == mine) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
+                modifier = Modifier.padding(end = 4.dp)
+            ) {
+                Text(
+                    if (count > 1) "$emoji $count" else emoji,
+                    fontSize = 14.sp,
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                )
+            }
+        }
     }
 }

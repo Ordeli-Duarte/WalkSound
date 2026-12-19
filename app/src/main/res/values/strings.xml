@@ -441,4 +441,6 @@ Tap to go forward.</string>
     <string name="wrapped_story_top_genre">Your top genre</string>
     <string name="wrapped_story_summary">Your year in music</string>
     <string name="wrapped_story_times">%1$d plays</string>
+    <string name="playlist_added_by">Added by %1$s</string>
+    <string name="playlist_shared_with">Shared with %1$s</string>
 </resources>

@@ -440,4 +440,6 @@ Tippe zum Weiterblättern.</string>
     <string name="wrapped_story_top_genre">Dein Top-Genre</string>
     <string name="wrapped_story_summary">Dein Jahr in Musik</string>
     <string name="wrapped_story_times">%1$d Wiedergaben</string>
+    <string name="playlist_added_by">Hinzugefügt von %1$s</string>
+    <string name="playlist_shared_with">Geteilt mit %1$s</string>
 </resources>
