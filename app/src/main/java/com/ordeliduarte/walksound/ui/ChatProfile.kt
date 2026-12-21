@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -89,9 +90,12 @@ fun ProfileScreen(
         .flatMap { text -> linkPattern.findAll(text).map { it.value }.toList() }
         .reversed()
 
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
+    ) {
         Surface(Modifier.fillMaxSize()) {
-            LazyColumn(Modifier.fillMaxSize().statusBarsPadding()) {
+            LazyColumn(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
                 item {
                     Column(Modifier.fillMaxWidth().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         IconButton(onClick = onDismiss, modifier = Modifier.align(Alignment.Start)) {

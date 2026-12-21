@@ -197,7 +197,7 @@ fun PlaylistPage(vm: PlayerViewModel, chat: ChatViewModel, id: String, onBack: (
             }
         }
 
-        LazyColumn(Modifier.fillMaxSize(), state = listState) {
+        LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(bottom = 16.dp)) {
             item {
                 Column(Modifier.padding(horizontal = 16.dp)) {
                     // Toque na capa para escolher outra
@@ -356,7 +356,7 @@ fun DownloadedPage(vm: PlayerViewModel, onBack: () -> Unit) {
 
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         DetailTopBar(onBack)
-        LazyColumn(Modifier.fillMaxSize(), state = listState) {
+        LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(bottom = 16.dp)) {
             item {
                 Column(Modifier.padding(horizontal = 16.dp)) {
                     Text(
@@ -453,7 +453,7 @@ fun ArtistPage(
             else -> {
                 val data = result.getOrThrow()
                 val visible = if (showAll) data.songs.take(60) else data.songs.take(8)
-                LazyColumn(Modifier.fillMaxSize()) {
+                LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 16.dp)) {
                     item {
                         Column(Modifier.fillMaxWidth().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                             Box(
@@ -578,7 +578,7 @@ fun AlbumPage(vm: PlayerViewModel, album: AlbumItem, onBack: () -> Unit) {
             }
             else -> {
                 val tracks = result.getOrThrow()
-                LazyColumn(Modifier.fillMaxSize()) {
+                LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 16.dp)) {
                     item {
                         Column(Modifier.fillMaxWidth().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                             AsyncImage(

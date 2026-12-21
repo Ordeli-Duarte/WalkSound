@@ -318,6 +318,11 @@ class LocalStore private constructor(context: Context) {
             if (!file.exists()) return
             applyJson(JSONObject(file.readText()), includeDownloads = true)
         } catch (e: Exception) {
+            // Guarda uma cópia do arquivo com problema antes de começar do zero
+            try {
+                file.copyTo(File(file.path + ".corrupt"), overwrite = true)
+            } catch (_: Exception) {
+            }
             searchList.clear()
             playMap.clear()
             downloadMap.clear()
@@ -482,7 +487,14 @@ class LocalStore private constructor(context: Context) {
 
     private fun save() {
         try {
-            file.writeText(buildJson(includeDownloads = true).toString())
+            // Grava num arquivo temporário e só então troca o original: se o app for fechado no
+            // meio da gravação, os dados antigos continuam intactos
+            val temp = File(file.path + ".tmp")
+            temp.writeText(buildJson(includeDownloads = true).toString())
+            if (!temp.renameTo(file)) {
+                file.writeText(temp.readText())
+                temp.delete()
+            }
             changes.value = changes.value + 1
         } catch (e: IOException) {
             // Sem espaço ou sem permissão: o app continua funcionando, só não guarda

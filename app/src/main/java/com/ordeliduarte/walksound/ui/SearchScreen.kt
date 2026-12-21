@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -67,7 +68,7 @@ fun SearchScreen(vm: PlayerViewModel, onOpenArtist: (String) -> Unit) {
     val focus = LocalFocusManager.current
     var addTarget by remember { mutableStateOf<Track?>(null) }
 
-    Column(Modifier.fillMaxSize().statusBarsPadding()) {
+    Column(Modifier.fillMaxSize().statusBarsPadding().imePadding()) {
         OutlinedTextField(
             value = vm.query,
             onValueChange = { vm.query = it },
@@ -132,7 +133,7 @@ fun SearchScreen(vm: PlayerViewModel, onOpenArtist: (String) -> Unit) {
             error != null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Text(stringResource(error), color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f))
             }
-            else -> LazyColumn(Modifier.fillMaxSize()) {
+            else -> LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 16.dp)) {
                 // Artistas parecidos com o que você digitou
                 if (vm.artists.isNotEmpty()) {
                     item {
@@ -251,7 +252,7 @@ private val GENRES = listOf(
 /** Histórico de pesquisas e, embaixo, os gêneros para explorar. */
 @Composable
 private fun HistoryList(vm: PlayerViewModel) {
-    LazyColumn(Modifier.fillMaxSize()) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 16.dp)) {
         if (vm.searchHistory.isEmpty()) {
             item {
                 Text(

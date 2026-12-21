@@ -316,7 +316,7 @@ private fun ChatList(chat: ChatViewModel, vm: PlayerViewModel, onOpenChat: (Chat
     var showGroups by remember { mutableStateOf(false) }
     if (showGroups) GroupsScreen(chat, vm) { showGroups = false }
 
-    LazyColumn(Modifier.fillMaxSize()) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 16.dp)) {
         item {
             var background by remember { mutableStateOf(ChatKeepAliveService.isEnabled(context)) }
             Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
