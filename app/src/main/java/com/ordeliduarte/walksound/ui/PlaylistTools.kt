@@ -233,7 +233,7 @@ fun AddDownloadedDialog(vm: PlayerViewModel, existing: List<Track>, onAdd: (List
                 if (available.isEmpty()) {
                     Text(stringResource(R.string.playlist_no_downloads), modifier = Modifier.padding(top = 16.dp))
                 }
-                LazyColumn(Modifier.heightIn(max = 340.dp)) {
+                LazyColumn(Modifier.heightIn(max = dialogMaxHeight())) {
                     items(available.matching(query), key = { it.url }) { track ->
                         val checked = track.url in chosen
                         val toggle = { chosen = if (checked) chosen - track.url else chosen + track.url }

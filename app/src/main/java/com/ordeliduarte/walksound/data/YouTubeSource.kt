@@ -1,5 +1,6 @@
 package com.ordeliduarte.walksound.data
 
+import com.ordeliduarte.walksound.R
 import org.schabi.newpipe.extractor.Image
 import org.schabi.newpipe.extractor.InfoItem
 import org.schabi.newpipe.extractor.NewPipe
@@ -175,7 +176,7 @@ object YouTubeSource {
         val streams = info.audioStreams.filter { it.isUrl }
         val progressive = streams.filter { it.deliveryMethod == DeliveryMethod.PROGRESSIVE_HTTP }
         val best = (progressive.ifEmpty { streams }).maxByOrNull { it.averageBitrate }
-            ?: throw IOException("Nenhum áudio disponível para esta música")
+            ?: throw IOException(ErrorText.get(R.string.err_no_audio, "No audio available for this song"))
         urlCache[videoUrl] = System.currentTimeMillis() to best.content
         return best.content
     }

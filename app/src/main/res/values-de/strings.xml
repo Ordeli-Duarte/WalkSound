@@ -442,4 +442,18 @@ Tippe zum Weiterblättern.</string>
     <string name="wrapped_story_times">%1$d Wiedergaben</string>
     <string name="playlist_added_by">Hinzugefügt von %1$s</string>
     <string name="playlist_shared_with">Geteilt mit %1$s</string>
+    <string name="menu_back">Zurück</string>
+    <string name="cover_menu">Cover</string>
+    <string name="queue_move_up">Nach oben</string>
+    <string name="queue_move_down">Nach unten</string>
+    <string name="queue_remove">Aus der Warteschlange entfernen</string>
+    <string name="err_save_audio">Das Audio konnte nicht gespeichert werden</string>
+    <string name="err_youtube_refused">YouTube hat den Audio-Download abgelehnt (HTTP %1$s)</string>
+    <string name="err_youtube_empty">Leere Antwort von YouTube</string>
+    <string name="err_download_midway">Der Download ist mittendrin fehlgeschlagen (HTTP %1$s)</string>
+    <string name="err_audio_empty">Das Audio ist leer</string>
+    <string name="err_audio_fetch">Das Audio konnte nicht abgerufen werden</string>
+    <string name="err_audio_download">Das Audio konnte nicht heruntergeladen werden</string>
+    <string name="err_no_audio">Für diesen Song ist kein Audio verfügbar</string>
+    <string name="err_missing_link">Der Song-Link fehlt</string>
 </resources>

@@ -2,6 +2,7 @@ package com.ordeliduarte.walksound.data
 
 import android.content.Context
 import android.util.Log
+import com.ordeliduarte.walksound.R
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.File
@@ -40,12 +41,13 @@ object AudioFetcher {
 
     /** Devolve o arquivo de áudio da música, baixando se ainda não estiver no cache. */
     fun get(context: Context, videoUrl: String): File {
+        ErrorText.init(context)
         try {
             return getInternal(context, videoUrl)
         } catch (e: IOException) {
             throw e
         } catch (e: Exception) {
-            throw IOException(e.message ?: "Falha ao obter o áudio", e)
+            throw IOException(e.message ?: ErrorText.get(R.string.err_audio_fetch, "Couldn’t get the audio"), e)
         }
     }
 
@@ -76,7 +78,7 @@ object AudioFetcher {
             val part = File(dir, "$key.part")
             try {
                 download(streamUrl, part)
-                if (!part.renameTo(file)) throw IOException("Não foi possível salvar o áudio")
+                if (!part.renameTo(file)) throw IOException(ErrorText.get(R.string.err_save_audio, "Couldn’t save the audio"))
             } catch (e: Exception) {
                 part.delete()
                 throw e
@@ -109,7 +111,7 @@ object AudioFetcher {
             val part = File(target.path + ".part")
             try {
                 download(streamUrl, part)
-                if (!part.renameTo(target)) throw IOException("Não foi possível salvar o áudio")
+                if (!part.renameTo(target)) throw IOException(ErrorText.get(R.string.err_save_audio, "Couldn’t save the audio"))
             } catch (e: Exception) {
                 part.delete()
                 throw e
@@ -117,7 +119,7 @@ object AudioFetcher {
         } catch (e: IOException) {
             throw e
         } catch (e: Exception) {
-            throw IOException(e.message ?: "Falha ao baixar o áudio", e)
+            throw IOException(e.message ?: ErrorText.get(R.string.err_audio_download, "Couldn’t download the audio"), e)
         }
     }
 
@@ -145,8 +147,8 @@ object AudioFetcher {
                 Log.w(TAG, "Tentativa de download falhou: ${e.message}")
             }
         }
-        val use = working ?: throw IOException("O YouTube recusou o download do áudio (HTTP $lastCode)")
-        val firstChunk = first ?: throw IOException("Resposta vazia do YouTube")
+        val use = working ?: throw IOException(ErrorText.get(R.string.err_youtube_refused, "YouTube refused the audio download (HTTP %1\$s)", lastCode))
+        val firstChunk = first ?: throw IOException(ErrorText.get(R.string.err_youtube_empty, "Empty response from YouTube"))
         Log.d(TAG, "Download com UA=${use.userAgent.take(20)} rangeParam=${use.rangeAsParam}")
 
         FileOutputStream(target).use { out ->
@@ -156,7 +158,7 @@ object AudioFetcher {
                 val end = minOf(pos + CHUNK, total) - 1
                 val chunk = fetch(streamUrl, pos, end, use)
                 if (chunk.code !in 200..206 || chunk.bytes.isEmpty()) {
-                    throw IOException("Falha no meio do download (HTTP ${chunk.code})")
+                    throw IOException(ErrorText.get(R.string.err_download_midway, "The download failed midway (HTTP %1\$s)", chunk.code))
                 }
                 out.write(chunk.bytes)
                 pos += chunk.bytes.size
@@ -173,12 +175,12 @@ object AudioFetcher {
             .build()
         client.newCall(request).execute().use { response ->
             if (!response.isSuccessful) {
-                throw IOException("O YouTube recusou o download do áudio (HTTP ${response.code})")
+                throw IOException(ErrorText.get(R.string.err_youtube_refused, "YouTube refused the audio download (HTTP %1\$s)", response.code))
             }
-            val body = response.body ?: throw IOException("Resposta vazia do YouTube")
+            val body = response.body ?: throw IOException(ErrorText.get(R.string.err_youtube_empty, "Empty response from YouTube"))
             FileOutputStream(target).use { out -> body.byteStream().copyTo(out) }
         }
-        if (target.length() == 0L) throw IOException("Áudio vazio")
+        if (target.length() == 0L) throw IOException(ErrorText.get(R.string.err_audio_empty, "The audio is empty"))
     }
 
     private fun fetch(streamUrl: String, start: Long, end: Long, attempt: Attempt): Chunk {

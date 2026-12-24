@@ -444,4 +444,18 @@
     <string name="wrapped_story_times">%1$d раз</string>
     <string name="playlist_added_by">Добавил(а): %1$s</string>
     <string name="playlist_shared_with">Общий плейлист с %1$s</string>
+    <string name="menu_back">Назад</string>
+    <string name="cover_menu">Обложка</string>
+    <string name="queue_move_up">Вверх</string>
+    <string name="queue_move_down">Вниз</string>
+    <string name="queue_remove">Убрать из очереди</string>
+    <string name="err_save_audio">Не удалось сохранить аудио</string>
+    <string name="err_youtube_refused">YouTube отклонил загрузку аудио (HTTP %1$s)</string>
+    <string name="err_youtube_empty">Пустой ответ от YouTube</string>
+    <string name="err_download_midway">Загрузка прервалась на середине (HTTP %1$s)</string>
+    <string name="err_audio_empty">Аудио пустое</string>
+    <string name="err_audio_fetch">Не удалось получить аудио</string>
+    <string name="err_audio_download">Не удалось скачать аудио</string>
+    <string name="err_no_audio">Для этой песни нет доступного аудио</string>
+    <string name="err_missing_link">Отсутствует ссылка на песню</string>
 </resources>

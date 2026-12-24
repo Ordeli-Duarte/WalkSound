@@ -26,6 +26,14 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import kotlinx.coroutines.delay
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CheckCircle
@@ -76,11 +84,35 @@ import com.ordeliduarte.walksound.player.PlayerViewModel
 
 @Composable
 fun MiniPlayer(vm: PlayerViewModel, onOpen: () -> Unit) {
+    var dragX by remember { mutableFloatStateOf(0f) }
+    // Enquanto toca, atualiza o progresso uma vez por segundo
+    LaunchedEffect(vm.isPlaying) {
+        while (vm.isPlaying) {
+            vm.refreshPosition()
+            delay(1000)
+        }
+    }
     if (!vm.hasMedia) return
+    val progress = if (vm.durationMs > 0) (vm.positionMs.toFloat() / vm.durationMs).coerceIn(0f, 1f) else 0f
+    Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainer)) {
+    LinearProgressIndicator(
+        progress = { progress },
+        modifier = Modifier.fillMaxWidth().height(2.dp)
+    )
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.surfaceContainer)
+            // Deslizar para o lado pula de música (direita = anterior, esquerda = próxima)
+            .pointerInput(Unit) {
+                detectHorizontalDragGestures(
+                    onDragStart = { dragX = 0f },
+                    onDragEnd = {
+                        if (dragX > 120f) vm.previous() else if (dragX < -120f) vm.next()
+                        dragX = 0f
+                    },
+                    onDragCancel = { dragX = 0f }
+                ) { _, amount -> dragX += amount }
+            }
             .clickable(onClick = onOpen)
             .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -123,6 +155,7 @@ fun MiniPlayer(vm: PlayerViewModel, onOpen: () -> Unit) {
             Icon(Icons.Default.SkipNext, contentDescription = stringResource(R.string.player_next))
         }
     }
+    }
 }
 
 /**
@@ -140,6 +173,7 @@ fun FullPlayer(vm: PlayerViewModel, onClose: () -> Unit, onOpenArtist: (String) 
     val context = LocalContext.current
     val asciiCols = remember { AsciiPrefs.load(context) }
     var moreMenu by remember { mutableStateOf(false) }
+    var coverSub by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf(false) }
     val saver = rememberPlayerSaver()
     var addTarget by remember { mutableStateOf<Track?>(null) }
@@ -185,34 +219,50 @@ fun FullPlayer(vm: PlayerViewModel, onClose: () -> Unit, onOpenArtist: (String) 
                     IconButton(onClick = { moreMenu = true }) {
                         Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.player_more))
                     }
-                    DropdownMenu(expanded = moreMenu, onDismissRequest = { moreMenu = false }) {
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.edit_song)) },
-                            onClick = { moreMenu = false; editing = true }
-                        )
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.save_cover)) },
-                            onClick = { moreMenu = false; saver.saveCover(context, vm) }
-                        )
-                        AsciiPrefs.options.filter { it > 0 }.forEach { cols ->
+                    DropdownMenu(
+                        expanded = moreMenu,
+                        onDismissRequest = { moreMenu = false; coverSub = false }
+                    ) {
+                        if (!coverSub) {
                             DropdownMenuItem(
-                                text = { Text(stringResource(R.string.save_cover_ascii, cols)) },
-                                onClick = { moreMenu = false; saver.saveAscii(context, vm, cols) }
+                                text = { Text(stringResource(R.string.edit_song)) },
+                                onClick = { moreMenu = false; editing = true }
                             )
-                        }
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.save_lyrics_image)) },
-                            onClick = {
-                                moreMenu = false
-                                if (!saver.saveLyricsImage(context, vm)) {
-                                    Toast.makeText(context, R.string.lyrics_none, Toast.LENGTH_SHORT).show()
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.cover_menu)) },
+                                trailingIcon = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null) },
+                                onClick = { coverSub = true }
+                            )
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.save_lyrics_image)) },
+                                onClick = {
+                                    moreMenu = false
+                                    if (!saver.saveLyricsImage(context, vm)) {
+                                        Toast.makeText(context, R.string.lyrics_none, Toast.LENGTH_SHORT).show()
+                                    }
                                 }
+                            )
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.save_song)) },
+                                onClick = { moreMenu = false; saver.saveSong(context, vm) }
+                            )
+                        } else {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.menu_back)) },
+                                leadingIcon = { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null) },
+                                onClick = { coverSub = false }
+                            )
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.save_cover)) },
+                                onClick = { moreMenu = false; coverSub = false; saver.saveCover(context, vm) }
+                            )
+                            AsciiPrefs.options.filter { it > 0 }.forEach { cols ->
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.save_cover_ascii, cols)) },
+                                    onClick = { moreMenu = false; coverSub = false; saver.saveAscii(context, vm, cols) }
+                                )
                             }
-                        )
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.save_song)) },
-                            onClick = { moreMenu = false; saver.saveSong(context, vm) }
-                        )
+                        }
                     }
                 }
             }
@@ -399,38 +449,66 @@ fun FullPlayer(vm: PlayerViewModel, onClose: () -> Unit, onOpenArtist: (String) 
     if (showQueue) QueueDialog(vm) { showQueue = false }
 }
 
-/** Fila de reprodução: toque numa música para pular para ela. */
+/** Fila de reprodução: toque numa música para pular para ela; setas movem e o X tira da fila. */
 @Composable
 private fun QueueDialog(vm: PlayerViewModel, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.queue_title)) },
         text = {
-            LazyColumn(Modifier.heightIn(max = 380.dp)) {
+            LazyColumn(Modifier.heightIn(max = dialogMaxHeight())) {
                 itemsIndexed(vm.queue) { index, track ->
                     val current = index == vm.queueIndex
-                    Column(
+                    Row(
                         Modifier
                             .fillMaxWidth()
                             .clickable {
                                 vm.jumpTo(index)
                                 onDismiss()
                             }
-                            .padding(vertical = 8.dp)
+                            .padding(vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(
-                            track.title,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            color = if (current) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
-                        )
-                        Text(
-                            track.artist.removeSuffix(" - Topic"),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
-                        )
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                track.title,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                color = if (current) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                track.artist.removeSuffix(" - Topic"),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                            )
+                        }
+                        if (index > 0) {
+                            IconButton(onClick = { vm.moveInQueue(index, index - 1) }, modifier = Modifier.size(36.dp)) {
+                                Icon(
+                                    Icons.Default.KeyboardArrowUp,
+                                    contentDescription = stringResource(R.string.queue_move_up),
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+                        }
+                        if (index < vm.queue.size - 1) {
+                            IconButton(onClick = { vm.moveInQueue(index, index + 1) }, modifier = Modifier.size(36.dp)) {
+                                Icon(
+                                    Icons.Default.KeyboardArrowDown,
+                                    contentDescription = stringResource(R.string.queue_move_down),
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+                        }
+                        IconButton(onClick = { vm.removeFromQueue(index) }, modifier = Modifier.size(36.dp)) {
+                            Icon(
+                                Icons.Default.Close,
+                                contentDescription = stringResource(R.string.queue_remove),
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
                     }
                 }
             }

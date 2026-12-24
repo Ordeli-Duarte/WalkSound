@@ -103,7 +103,7 @@ fun AddToPlaylistDialog(vm: PlayerViewModel, track: Track?, onDismiss: () -> Uni
                     Spacer(Modifier.width(12.dp))
                     Text(stringResource(R.string.lib_new_playlist))
                 }
-                LazyColumn(Modifier.heightIn(max = 280.dp)) {
+                LazyColumn(Modifier.heightIn(max = dialogMaxHeight())) {
                     items(vm.playlists) { playlist ->
                         val added = playlist.tracks.containsSong(track.url)
                         Row(

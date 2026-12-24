@@ -10,7 +10,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
-import androidx.compose.material.icons.filled.Email
+import androidx.compose.material.icons.filled.ChatBubble
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
@@ -23,6 +23,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -40,8 +41,35 @@ private enum class Tab(@StringRes val label: Int, val icon: ImageVector) {
     Inicio(R.string.tab_home, Icons.Default.Home),
     Buscar(R.string.tab_search, Icons.Default.Search),
     Biblioteca(R.string.tab_library, Icons.AutoMirrored.Filled.List),
-    Conversas(R.string.tab_chats, Icons.Default.Email)
+    Conversas(R.string.tab_chats, Icons.Default.ChatBubble)
 }
+
+/**
+ * Guarda a pilha de telas (playlist, artista, baixadas) quando o app é recriado.
+ * Álbum e conversa não entram: dependem de dados que não cabem aqui, então voltam para a aba.
+ */
+private val StackSaver = listSaver<List<Detail>, String>(
+    save = { stack ->
+        stack.takeWhile { it !is Detail.Album && it !is Detail.Chat }.map {
+            when (it) {
+                is Detail.PlaylistPage -> "p:" + it.id
+                Detail.Downloaded -> "d:"
+                is Detail.Artist -> "a:" + it.name
+                else -> "d:"
+            }
+        }
+    },
+    restore = { saved ->
+        saved.mapNotNull { s ->
+            when {
+                s.startsWith("p:") -> Detail.PlaylistPage(s.substring(2))
+                s.startsWith("a:") -> Detail.Artist(s.substring(2))
+                s == "d:" -> Detail.Downloaded
+                else -> null
+            }
+        }
+    }
+)
 
 @Composable
 fun WalkSoundApp(
@@ -58,7 +86,7 @@ fun WalkSoundApp(
         var tab by rememberSaveable { mutableStateOf(Tab.Inicio) }
         var page by rememberSaveable { mutableStateOf<SettingsPage?>(null) }
         var expanded by rememberSaveable { mutableStateOf(false) }
-        var stack by remember { mutableStateOf(listOf<Detail>()) }
+        var stack by rememberSaveable(stateSaver = StackSaver) { mutableStateOf(listOf<Detail>()) }
 
         // Voltar dentro das configurações: sub-tela -> menu -> início
         BackHandler(enabled = page != null) {
@@ -67,6 +95,11 @@ fun WalkSoundApp(
         // Voltar nas telas de artista, álbum, playlist e conversa
         BackHandler(enabled = page == null && stack.isNotEmpty()) {
             stack = stack.dropLast(1)
+        }
+
+        // Voltar numa aba que não é o Início leva para o Início antes de sair do app
+        BackHandler(enabled = page == null && stack.isEmpty() && tab != Tab.Inicio) {
+            tab = Tab.Inicio
         }
 
         val openArtist: (String) -> Unit = { name ->

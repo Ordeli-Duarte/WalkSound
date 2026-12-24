@@ -33,6 +33,8 @@ jobs:
           fi
           echo "VERSION_CODE=${{ github.run_number }}" >> "$GITHUB_ENV"
 
+    
+
       - name: Preparar chave de assinatura (se existir)
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
@@ -50,9 +52,13 @@ jobs:
             printf '%s' "$GOOGLE_SERVICES_JSON" | base64 --decode > app/google-services.json
             python3 -m json.tool app/google-services.json > /dev/null
             echo "Firebase configurado."
-          else
+          elif [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            # Versão publicada sem o chat seria um erro silencioso: aqui continua falhando
             echo "::error::GOOGLE_SERVICES_JSON não foi configurado."
             exit 1
+          else
+            # Compilação de teste: segue sem o chat (o app compila normalmente sem o arquivo)
+            echo "::warning::GOOGLE_SERVICES_JSON não foi configurado: o APK de teste fica sem o chat."
           fi
 
       - name: Compilar

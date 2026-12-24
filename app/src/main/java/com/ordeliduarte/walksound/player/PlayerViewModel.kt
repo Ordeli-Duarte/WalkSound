@@ -27,6 +27,7 @@ import com.ordeliduarte.walksound.R
 import com.ordeliduarte.walksound.chat.ChatRepository
 import com.ordeliduarte.walksound.chat.Content
 import com.ordeliduarte.walksound.data.ArtistItem
+import com.ordeliduarte.walksound.data.AudioFetcher
 import com.ordeliduarte.walksound.data.DownloadCenter
 import com.ordeliduarte.walksound.data.DownloadItem
 import com.ordeliduarte.walksound.data.LocalStore
@@ -47,6 +48,8 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.json.JSONArray
+import org.json.JSONObject
 
 /** Guarda o estado da busca, do histórico, dos downloads, das recomendações e do player. */
 class PlayerViewModel(app: Application) : AndroidViewModel(app) {
@@ -190,6 +193,9 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
     private var lyricsFor = ""
 
     private var controller: MediaController? = null
+    private val resumePrefs = app.getSharedPreferences("resume", android.content.Context.MODE_PRIVATE)
+    private var retriedId = ""
+    private var prefetchedId = ""
     private var tickJob: Job? = null
     private var countJob: Job? = null
 
@@ -199,10 +205,21 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
             if (events.containsAny(Player.EVENT_TIMELINE_CHANGED, Player.EVENT_MEDIA_ITEM_TRANSITION)) {
                 syncQueue(player)
             }
+            if (events.containsAny(
+                    Player.EVENT_TIMELINE_CHANGED,
+                    Player.EVENT_MEDIA_ITEM_TRANSITION,
+                    Player.EVENT_IS_PLAYING_CHANGED
+                )
+            ) {
+                saveResume(player)
+            }
         }
 
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
-            controller?.let { extendQueueIfNeeded(it) }
+            controller?.let {
+                extendQueueIfNeeded(it)
+                prefetchNext(it)
+            }
             countJob?.cancel()
             val id = mediaItem?.mediaId.orEmpty()
             if (id.isEmpty()) return
@@ -219,7 +236,21 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
                 .mapNotNull { it.message }
                 .lastOrNull()
                 .orEmpty()
+            val c = controller
+            val id = c?.currentMediaItem?.mediaId.orEmpty()
+            if (c != null && id.isNotEmpty() && retriedId != id) {
+                // Primeira falha desta música: tenta de novo antes de avisar
+                retriedId = id
+                c.prepare()
+                return
+            }
             playbackError = "(${error.errorCodeName}) $detail".trim()
+            if (c != null && c.hasNextMediaItem()) {
+                // Não deixa a fila parada: pula para a próxima música
+                c.seekToNextMediaItem()
+                c.prepare()
+                c.play()
+            }
         }
     }
 
@@ -231,6 +262,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         future.addListener({
             controller = future.get().also {
                 it.addListener(listener)
+                if (it.mediaItemCount == 0) restoreResume(it)
                 sync(it)
                 syncQueue(it)
             }
@@ -254,6 +286,10 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         artist = player.mediaMetadata.artist?.toString().orEmpty()
         artwork = player.mediaMetadata.artworkUri?.toString()
         isPlaying = player.isPlaying
+        if (player.isPlaying) {
+            retriedId = ""
+            playbackError = null
+        }
         buffering = player.playbackState == Player.STATE_BUFFERING
         shuffle = player.shuffleModeEnabled
         repeatMode = player.repeatMode
@@ -312,7 +348,104 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         val c = controller ?: return
         if (index !in 0 until c.mediaItemCount) return
         c.seekToDefaultPosition(index)
+        ensurePrepared(c)
         c.play()
+    }
+
+    /** Atualiza a posição de reprodução (usado pelo mini player para mostrar o progresso). */
+    fun refreshPosition() {
+        controller?.let {
+            positionMs = it.currentPosition
+            durationMs = it.duration.takeIf { d -> d != C.TIME_UNSET } ?: 0L
+        }
+    }
+
+    /** Tira uma música da fila. */
+    fun removeFromQueue(index: Int) {
+        val c = controller ?: return
+        if (index !in 0 until c.mediaItemCount) return
+        c.removeMediaItem(index)
+    }
+
+    /** Move uma música da fila (para cima ou para baixo). */
+    fun moveInQueue(from: Int, to: Int) {
+        val c = controller ?: return
+        val last = c.mediaItemCount - 1
+        if (from !in 0..last || to !in 0..last || from == to) return
+        c.moveMediaItem(from, to)
+    }
+
+    private fun ensurePrepared(player: Player) {
+        if (player.playbackState == Player.STATE_IDLE) player.prepare()
+    }
+
+    /** Baixa antes o áudio da próxima música da fila, para a troca ser rápida. */
+    private fun prefetchNext(player: Player) {
+        if (!player.playWhenReady) return
+        val idx = player.nextMediaItemIndex
+        if (idx == C.INDEX_UNSET || idx !in 0 until player.mediaItemCount) return
+        val url = player.getMediaItemAt(idx).mediaId
+        if (url.isEmpty() || url == prefetchedId) return
+        prefetchedId = url
+        val context = getApplication<Application>()
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                AudioFetcher.get(context, url)
+            } catch (e: Exception) {
+                prefetchedId = ""
+            }
+        }
+    }
+
+    /** Guarda a fila e a posição para continuar de onde parou quando o app abrir de novo. */
+    private fun saveResume(player: Player) {
+        val count = player.mediaItemCount
+        if (count == 0) return
+        try {
+            val array = JSONArray()
+            for (i in 0 until minOf(count, 200)) {
+                val item = player.getMediaItemAt(i)
+                array.put(
+                    JSONObject()
+                        .put("url", item.mediaId)
+                        .put("title", item.mediaMetadata.title?.toString().orEmpty())
+                        .put("artist", item.mediaMetadata.artist?.toString().orEmpty())
+                        .put("thumb", item.mediaMetadata.artworkUri?.toString().orEmpty())
+                )
+            }
+            resumePrefs.edit()
+                .putString("queue", array.toString())
+                .putInt("index", player.currentMediaItemIndex)
+                .putLong("position", player.currentPosition)
+                .apply()
+        } catch (e: Exception) {
+            // Se não der para guardar, o app só não retoma a fila
+        }
+    }
+
+    /** Coloca de volta a última fila (sem tocar), se o player estiver vazio. */
+    private fun restoreResume(player: Player) {
+        try {
+            val raw = resumePrefs.getString("queue", null) ?: return
+            val array = JSONArray(raw)
+            val items = (0 until array.length()).mapNotNull { i ->
+                val o = array.getJSONObject(i)
+                val url = o.optString("url")
+                if (url.isEmpty()) return@mapNotNull null
+                Track(
+                    url = url,
+                    title = o.optString("title"),
+                    artist = o.optString("artist"),
+                    durationSec = 0L,
+                    thumbnail = o.optString("thumb").ifEmpty { null }
+                ).toMediaItem()
+            }
+            if (items.isEmpty()) return
+            val index = resumePrefs.getInt("index", 0).coerceIn(0, items.size - 1)
+            player.setMediaItems(items, index, resumePrefs.getLong("position", 0L).coerceAtLeast(0L))
+        } catch (e: Exception) {
+            // Dados antigos ou com problema: começa sem fila
+        }
     }
 
     /** Relê os dados do aparelho (depois de restaurar um backup). */
@@ -722,7 +855,12 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
 
     fun togglePlay() {
         val c = controller ?: return
-        if (c.isPlaying) c.pause() else c.play()
+        if (c.isPlaying) {
+            c.pause()
+        } else {
+            ensurePrepared(c)
+            c.play()
+        }
     }
 
     fun next() { controller?.seekToNext() }
@@ -755,6 +893,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     override fun onCleared() {
+        controller?.let { saveResume(it) }
         tickJob?.cancel()
         countJob?.cancel()
         controller?.removeListener(listener)

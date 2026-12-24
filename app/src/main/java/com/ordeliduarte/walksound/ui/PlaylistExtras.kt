@@ -109,7 +109,7 @@ fun CoverDialog(playlist: Playlist, visible: Boolean, onDismiss: () -> Unit) {
         title = { Text(stringResource(R.string.cover_change)) },
         text = {
             if (fromSong) {
-                LazyColumn(Modifier.heightIn(max = 320.dp)) {
+                LazyColumn(Modifier.heightIn(max = dialogMaxHeight())) {
                     items(playlist.tracks.filter { it.thumbnail != null }) { track: Track ->
                         Text(
                             track.title,
@@ -162,7 +162,7 @@ fun SharePlaylistDialog(chat: ChatViewModel, playlist: Playlist, onDismiss: () -
         text = {
             Column {
                 if (contacts.isEmpty()) Text(stringResource(R.string.share_no_contacts))
-                LazyColumn(Modifier.heightIn(max = 320.dp)) {
+                LazyColumn(Modifier.heightIn(max = dialogMaxHeight())) {
                     items(contacts, key = { it.chatId }) { contact ->
                         Row(
                             Modifier.fillMaxWidth().clickable {

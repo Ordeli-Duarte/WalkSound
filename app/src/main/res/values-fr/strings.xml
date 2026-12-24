@@ -443,4 +443,18 @@ Touchez pour avancer.</string>
     <string name="wrapped_story_times">%1$d écoutes</string>
     <string name="playlist_added_by">Ajouté par %1$s</string>
     <string name="playlist_shared_with">Partagée avec %1$s</string>
+    <string name="menu_back">Retour</string>
+    <string name="cover_menu">Pochette</string>
+    <string name="queue_move_up">Monter</string>
+    <string name="queue_move_down">Descendre</string>
+    <string name="queue_remove">Retirer de la file</string>
+    <string name="err_save_audio">Impossible d’enregistrer l’audio</string>
+    <string name="err_youtube_refused">YouTube a refusé le téléchargement de l’audio (HTTP %1$s)</string>
+    <string name="err_youtube_empty">Réponse vide de YouTube</string>
+    <string name="err_download_midway">Le téléchargement a échoué en cours de route (HTTP %1$s)</string>
+    <string name="err_audio_empty">L’audio est vide</string>
+    <string name="err_audio_fetch">Impossible d’obtenir l’audio</string>
+    <string name="err_audio_download">Impossible de télécharger l’audio</string>
+    <string name="err_no_audio">Aucun audio disponible pour ce titre</string>
+    <string name="err_missing_link">Le lien du titre est manquant</string>
 </resources>

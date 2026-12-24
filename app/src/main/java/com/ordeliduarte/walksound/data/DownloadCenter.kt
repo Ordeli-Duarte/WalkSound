@@ -40,6 +40,7 @@ object DownloadCenter {
     val version: StateFlow<Int> = _version
 
     fun enqueue(context: Context, track: Track) {
+        ErrorText.init(context)
         val app = context.applicationContext
         val store = LocalStore.get(app)
         if (_active.value.contains(track.url)) return

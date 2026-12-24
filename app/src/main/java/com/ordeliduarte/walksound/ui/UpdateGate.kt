@@ -44,7 +44,7 @@ fun UpdateGate(update: UpdateViewModel, onExit: () -> Unit) {
             onDismissRequest = update::decline,
             title = { Text(stringResource(R.string.update_title)) },
             text = {
-                Column(Modifier.heightIn(max = 320.dp).verticalScroll(rememberScrollState())) {
+                Column(Modifier.heightIn(max = dialogMaxHeight()).verticalScroll(rememberScrollState())) {
                     Text(stringResource(R.string.update_text, state.info.version, BuildConfig.VERSION_NAME))
                     if (state.info.notes.isNotBlank()) {
                         Spacer(Modifier.height(12.dp))

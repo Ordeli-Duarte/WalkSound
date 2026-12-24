@@ -443,4 +443,18 @@ Toca para avanzar.</string>
     <string name="wrapped_story_times">%1$d reproducciones</string>
     <string name="playlist_added_by">Añadida por %1$s</string>
     <string name="playlist_shared_with">Compartida con %1$s</string>
+    <string name="menu_back">Atrás</string>
+    <string name="cover_menu">Portada</string>
+    <string name="queue_move_up">Subir</string>
+    <string name="queue_move_down">Bajar</string>
+    <string name="queue_remove">Quitar de la cola</string>
+    <string name="err_save_audio">No se pudo guardar el audio</string>
+    <string name="err_youtube_refused">YouTube rechazó la descarga del audio (HTTP %1$s)</string>
+    <string name="err_youtube_empty">Respuesta vacía de YouTube</string>
+    <string name="err_download_midway">La descarga falló a la mitad (HTTP %1$s)</string>
+    <string name="err_audio_empty">El audio está vacío</string>
+    <string name="err_audio_fetch">No se pudo obtener el audio</string>
+    <string name="err_audio_download">No se pudo descargar el audio</string>
+    <string name="err_no_audio">No hay audio disponible para esta canción</string>
+    <string name="err_missing_link">Falta el enlace de la canción</string>
 </resources>

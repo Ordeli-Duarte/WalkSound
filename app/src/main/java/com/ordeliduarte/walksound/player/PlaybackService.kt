@@ -27,6 +27,7 @@ import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import com.ordeliduarte.walksound.MainActivity
 import com.ordeliduarte.walksound.R
+import com.ordeliduarte.walksound.data.ErrorText
 import com.ordeliduarte.walksound.audio.AudioEffects
 import com.ordeliduarte.walksound.data.AudioFetcher
 import com.ordeliduarte.walksound.data.LocalStore
@@ -83,7 +84,7 @@ class PlaybackService : MediaLibraryService() {
         val resolving = ResolvingDataSource.Factory(DefaultDataSource.Factory(this, http)) { spec ->
             if (spec.uri.scheme == SCHEME) {
                 val videoUrl = spec.uri.getQueryParameter("u")
-                    ?: throw IOException("Link da música ausente")
+                    ?: throw IOException(ErrorText.get(R.string.err_missing_link, "The song link is missing"))
                 val file = AudioFetcher.get(applicationContext, videoUrl)
                 spec.withUri(Uri.fromFile(file))
             } else {
