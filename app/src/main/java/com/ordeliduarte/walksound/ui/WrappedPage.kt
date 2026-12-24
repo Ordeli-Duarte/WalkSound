@@ -59,6 +59,7 @@ import androidx.compose.ui.window.DialogProperties
 import com.ordeliduarte.walksound.R
 import com.ordeliduarte.walksound.data.Listen
 import com.ordeliduarte.walksound.data.ListenLog
+import com.ordeliduarte.walksound.data.ListenStats
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.text.DateFormat
@@ -99,13 +100,13 @@ class WrappedStats(
     val genres: List<Pair<String, Int>>
 )
 
-private fun statsOf(all: List<Listen>, year: Int): WrappedStats {
+private fun statsOf(all: List<Listen>, year: Int, totalMs: Long): WrappedStats {
     val list = all.filter { yearOf(it.timeMs) == year }
     fun top(key: (Listen) -> String, skipBlank: Boolean = false) =
         list.map(key).filter { !skipBlank || it.isNotEmpty() }.groupingBy { it }.eachCount()
             .entries.sortedByDescending { it.value }.take(5).map { it.key to it.value }
     return WrappedStats(
-        year, list.sumOf { it.seconds } / 60, list.size,
+        year, totalMs / 60_000, list.size,
         top({ it.artist }), top({ it.artist + " — " + it.title }), top({ it.genre }, skipBlank = true)
     )
 }
@@ -116,10 +117,11 @@ fun WrappedPage(onBack: () -> Unit) {
     val context = LocalContext.current
     var listens by remember { mutableStateOf<List<Listen>?>(null) }
     var year by remember { mutableIntStateOf(Calendar.getInstance().get(Calendar.YEAR)) }
+    var totals by remember { mutableStateOf<Map<Int, Long>>(emptyMap()) }
     var story by remember { mutableStateOf<WrappedStats?>(null) }
 
     LaunchedEffect(Unit) {
-        listens = withContext(Dispatchers.IO) {
+        val loaded = withContext(Dispatchers.IO) {
             var all = ListenLog.readAll(context)
             // Descobre o gênero de quem ainda está em branco (no máximo 25 artistas por vez)
             val blanks = all.filter { it.genre.isEmpty() }.distinctBy { it.artist }.take(25)
@@ -132,6 +134,11 @@ fun WrappedPage(onBack: () -> Unit) {
             }
             all
         }
+        totals = withContext(Dispatchers.IO) {
+            (loaded.map { yearOf(it.timeMs) } + Calendar.getInstance().get(Calendar.YEAR)).distinct()
+                .associateWith { ListenStats.yearMs(context, it) }
+        }
+        listens = loaded
     }
     val exporter = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri ->
         if (uri != null) {
@@ -166,7 +173,7 @@ fun WrappedPage(onBack: () -> Unit) {
             return@PageFrame
         }
 
-        val stats = statsOf(all, selected)
+        val stats = statsOf(all, selected, totals[selected] ?: 0L)
         if (stats.plays == 0) {
             SettingsCard { Text(stringResource(R.string.wrapped_empty), color = dim()) }
             return@PageFrame

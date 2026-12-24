@@ -87,56 +87,16 @@ fun AddToPlaylistDialog(vm: PlayerViewModel, track: Track?, onDismiss: () -> Uni
         return
     }
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.add_to_playlist_title)) },
-        text = {
-            Column {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { creating = true }
-                        .padding(vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(Icons.Default.Add, contentDescription = null)
-                    Spacer(Modifier.width(12.dp))
-                    Text(stringResource(R.string.lib_new_playlist))
-                }
-                LazyColumn(Modifier.heightIn(max = dialogMaxHeight())) {
-                    items(vm.playlists) { playlist ->
-                        val added = playlist.tracks.containsSong(track.url)
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable(enabled = !added) {
-                                    vm.addToPlaylist(playlist.id, track)
-                                    onDismiss()
-                                }
-                                .padding(vertical = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                playlist.name,
-                                modifier = Modifier.weight(1f),
-                                color = if (added) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
-                                else MaterialTheme.colorScheme.onSurface
-                            )
-                            if (added) {
-                                Icon(
-                                    Icons.Default.Check,
-                                    contentDescription = stringResource(R.string.playlist_already),
-                                    tint = MaterialTheme.colorScheme.primary
-                                )
-                            }
-                        }
-                    }
-                }
-            }
+    PlaylistPickerScreen(
+        vm = vm,
+        title = stringResource(R.string.add_to_playlist_title),
+        playlists = vm.playlists,
+        onPick = { playlist ->
+            vm.addToPlaylist(playlist.id, track)
+            onDismiss()
         },
-        confirmButton = {},
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
-        }
+        onDismiss = onDismiss,
+        onNew = { creating = true },
+        disabled = vm.playlists.filter { it.tracks.containsSong(track.url) }.map { it.id }.toSet()
     )
 }

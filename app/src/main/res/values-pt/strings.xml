@@ -456,4 +456,22 @@ Toque para avançar.</string>
     <string name="err_audio_download">Não foi possível baixar o áudio</string>
     <string name="err_no_audio">Nenhum áudio disponível para esta música</string>
     <string name="err_missing_link">O link da música está ausente</string>
+    <string name="menu_share_song">Compartilhar música</string>
+    <string name="share_preparing">Preparando a música…</string>
+    <string name="share_failed">Não foi possível compartilhar a música</string>
+    <string name="lyrics_menu">Letra</string>
+    <string name="lyrics_copy">Copiar letra</string>
+    <string name="lyrics_copied">Letra copiada</string>
+    <string name="save_lyrics_txt">Salvar letra em TXT</string>
+    <string name="keep_hide">Esconder notificação</string>
+    <string name="emoji_any_title">Qualquer emoji</string>
+    <string name="emoji_any_hint">Escolha um no teclado de emojis</string>
+    <string name="picker_empty">Ainda não há playlists com músicas</string>
+    <string name="stats_title">Estatísticas de escuta</string>
+    <string name="stats_month">Este mês</string>
+    <string name="stats_year">Este ano</string>
+    <string name="stats_all">Sempre</string>
+    <string name="stats_total">Tempo ouvido</string>
+    <string name="stats_last_days">Últimos 14 dias</string>
+    <string name="stats_note">O tempo conta exatamente o que você ouviu, até os segundos.</string>
 </resources>

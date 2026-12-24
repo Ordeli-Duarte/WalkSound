@@ -61,11 +61,15 @@ fun trackActions(
         }
     )
     val addLabel = stringResource(R.string.playlist_add)
+    val shareLabel = stringResource(R.string.menu_share_song)
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
     return listOf(
         RowAction(downloadLabel, enabled = !busy) {
             if (downloaded) vm.removeDownload(track.url) else vm.download(track)
         },
-        RowAction(addLabel) { onAddToPlaylist(track) }
+        RowAction(addLabel) { onAddToPlaylist(track) },
+        RowAction(shareLabel) { shareSong(context, scope, track) }
     ) + extra
 }
 

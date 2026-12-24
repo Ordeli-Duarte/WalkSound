@@ -4,6 +4,9 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import com.ordeliduarte.walksound.data.Track
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.background
+import androidx.compose.ui.graphics.Color
+import androidx.compose.material.icons.filled.GraphicEq
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -129,6 +132,7 @@ fun LibraryScreen(
                     fallback = Icons.Default.MusicNote,
                     title = playlist.name,
                     subtitle = songsCountText(playlist.tracks.size),
+                    playing = vm.hasMedia && vm.playingPlaylistId == playlist.id,
                     onClick = { onOpenPlaylist(playlist.id) },
                     modifier = draggedModifier(reorder, entry.url),
                     dragHandle = if (canDrag) {
@@ -170,7 +174,9 @@ fun LibraryRow(
     subtitle: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    dragHandle: (@Composable () -> Unit)? = null
+    dragHandle: (@Composable () -> Unit)? = null,
+    /** É a playlist que está tocando: nome, ícone e capa ficam em destaque. */
+    playing: Boolean = false
 ) {
     Row(
         modifier = modifier
@@ -183,7 +189,8 @@ fun LibraryRow(
             modifier = Modifier
                 .size(56.dp)
                 .clip(RoundedCornerShape(8.dp))
-                .background(MaterialTheme.colorScheme.surfaceVariant),
+                .background(MaterialTheme.colorScheme.surfaceVariant)
+                .then(if (playing) Modifier.border(2.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(8.dp)) else Modifier),
             contentAlignment = Alignment.Center
         ) {
             if (cover != null) {
@@ -199,7 +206,24 @@ fun LibraryRow(
         }
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
-            Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.SemiBold)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (playing) {
+                    Icon(
+                        Icons.Default.GraphicEq,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(Modifier.width(6.dp))
+                }
+                Text(
+                    title,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    fontWeight = if (playing) FontWeight.Bold else FontWeight.SemiBold,
+                    color = if (playing) MaterialTheme.colorScheme.primary else Color.Unspecified
+                )
+            }
             Text(
                 subtitle,
                 style = MaterialTheme.typography.bodySmall,

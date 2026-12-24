@@ -101,6 +101,23 @@ fun PlayerSaver.saveAscii(context: Context, vm: PlayerViewModel, cols: Int) =
         }
     }
 
+/** A letra como texto puro (uma linha por verso), ou null se ainda não há letra. */
+fun lyricsText(vm: PlayerViewModel): String? {
+    val lyrics = vm.lyrics ?: return null
+    val body = if (lyrics.synced.isNotEmpty()) lyrics.synced.joinToString("\n") { it.text } else lyrics.plain.orEmpty()
+    return body.trim().ifBlank { null }
+}
+
+/** Salva a letra num arquivo TXT. */
+fun PlayerSaver.saveLyricsText(context: Context, vm: PlayerViewModel): Boolean {
+    val text = lyricsText(vm) ?: return false
+    val header = vm.title + " — " + vm.artist.removeSuffix(" - Topic").trim() + "\n\n"
+    save(safeName(vm.title) + "-letra.txt") {
+        withContext(Dispatchers.IO) { toTemp(context, "lyrics.txt") { it.write((header + text).toByteArray()) } }
+    }
+    return true
+}
+
 /** A letra desenhada numa imagem escura, pronta para compartilhar. */
 fun PlayerSaver.saveLyricsImage(context: Context, vm: PlayerViewModel): Boolean {
     val lyrics = vm.lyrics ?: return false

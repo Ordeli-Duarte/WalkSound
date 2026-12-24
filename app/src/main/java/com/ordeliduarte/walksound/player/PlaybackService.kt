@@ -56,6 +56,7 @@ class PlaybackService : MediaLibraryService() {
     private var session: MediaLibrarySession? = null
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private val handler = Handler(Looper.getMainLooper())
+    private var meter: ListenMeter? = null
     private var baseVolume = 1f
     private var lastArtwork: String? = null
     private var coverJob: Job? = null
@@ -141,6 +142,8 @@ class PlaybackService : MediaLibraryService() {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
 
+        meter = ListenMeter(applicationContext, player).also { it.start() }
+
         session = MediaLibrarySession.Builder(this, player, LibraryCallback())
             .setSessionActivity(openApp)
             .build()
@@ -173,6 +176,8 @@ class PlaybackService : MediaLibraryService() {
         WalkWidget.refresh(applicationContext)
         AudioEffects.player = null
         AudioEffects.release()
+        meter?.release()
+        meter = null
         session?.run {
             player.release()
             release()

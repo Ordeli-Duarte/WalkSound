@@ -176,6 +176,9 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
     var durationMs by mutableLongStateOf(0L)
         private set
     var playbackError by mutableStateOf<String?>(null)
+    /** Playlist da biblioteca que está tocando agora (null se a fila veio de outro lugar). */
+    var playingPlaylistId by mutableStateOf<String?>(null)
+        private set
         private set
 
     // ---- Fila ----
@@ -417,6 +420,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
                 .putString("queue", array.toString())
                 .putInt("index", player.currentMediaItemIndex)
                 .putLong("position", player.currentPosition)
+                .putString("playlist", playingPlaylistId)
                 .apply()
         } catch (e: Exception) {
             // Se não der para guardar, o app só não retoma a fila
@@ -443,6 +447,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
             if (items.isEmpty()) return
             val index = resumePrefs.getInt("index", 0).coerceIn(0, items.size - 1)
             player.setMediaItems(items, index, resumePrefs.getLong("position", 0L).coerceAtLeast(0L))
+            playingPlaylistId = resumePrefs.getString("playlist", null)
         } catch (e: Exception) {
             // Dados antigos ou com problema: começa sem fila
         }
@@ -844,10 +849,11 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
     fun play(index: Int) = playTracks(results, index)
 
     /** Toca qualquer lista de músicas a partir da posição escolhida. */
-    fun playTracks(tracks: List<Track>, index: Int) {
+    fun playTracks(tracks: List<Track>, index: Int, playlistId: String? = null) {
         val c = controller ?: return
         if (tracks.isEmpty()) return
         playbackError = null
+        playingPlaylistId = playlistId
         c.setMediaItems(tracks.map { it.toMediaItem() }, index.coerceIn(0, tracks.size - 1), 0L)
         c.prepare()
         c.play()

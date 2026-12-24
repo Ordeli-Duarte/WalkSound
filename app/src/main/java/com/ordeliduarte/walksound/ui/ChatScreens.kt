@@ -332,6 +332,12 @@ internal fun ChatList(chat: ChatViewModel, vm: PlayerViewModel, onOpenChat: (Cha
                     }
                 )
             }
+            if (background) {
+                TextButton(
+                    onClick = { ChatKeepAliveService.openNotificationSettings(context) },
+                    modifier = Modifier.padding(horizontal = 4.dp)
+                ) { Text(stringResource(R.string.keep_hide)) }
+            }
         }
         item {
             Surface(

@@ -1,6 +1,7 @@
 package com.ordeliduarte.walksound.ui
 
 import androidx.compose.material.icons.filled.BarChart
+import androidx.compose.material.icons.filled.Timeline
 import android.os.Build
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -72,7 +73,7 @@ import com.ordeliduarte.walksound.chat.ChatViewModel
 import com.ordeliduarte.walksound.player.PlayerViewModel
 import com.ordeliduarte.walksound.settings.SettingsViewModel
 
-enum class SettingsPage { Main, Profile, Appearance, Equalizer, Downloads, Playback, Backup, Privacy, Wrapped, About, Help }
+enum class SettingsPage { Main, Profile, Appearance, Equalizer, Downloads, Playback, Backup, Privacy, Stats, Wrapped, About, Help }
 
 private const val GITHUB_USER = "Ordeli-Duarte"
 private const val GITHUB_PROFILE = "https://github.com/$GITHUB_USER"
@@ -96,6 +97,7 @@ fun SettingsHost(
         SettingsPage.Main -> MainPage(settings, onNavigate, back)
         SettingsPage.Profile -> ProfilePage(settings, onPickPhoto, back)
         SettingsPage.Appearance -> AppearancePage(settings, back)
+        SettingsPage.Stats -> StatsPage(back)
         SettingsPage.Wrapped -> WrappedPage(back)
         SettingsPage.About -> AboutPage(back)
         SettingsPage.Help -> HelpPage(back)
@@ -195,6 +197,7 @@ private fun MainPage(settings: SettingsViewModel, onNavigate: (SettingsPage?) ->
             Triple(SettingsPage.Appearance, Icons.Default.Palette, R.string.settings_appearance),
             Triple(SettingsPage.Backup, Icons.Default.Backup, R.string.settings_backup),
             Triple(SettingsPage.Privacy, Icons.Default.Lock, R.string.settings_privacy),
+            Triple(SettingsPage.Stats, Icons.Default.Timeline, R.string.stats_title),
             Triple(SettingsPage.Wrapped, Icons.Default.BarChart, R.string.wrapped_title),
             Triple(SettingsPage.About, Icons.Default.Info, R.string.settings_about),
             Triple(SettingsPage.Help, Icons.AutoMirrored.Filled.Help, R.string.settings_help)

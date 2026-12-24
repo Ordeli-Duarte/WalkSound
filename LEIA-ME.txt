@@ -1,0 +1,9 @@
+O QUE FAZER NO GITHUB
+
+1) Envie os arquivos da pasta app/ mantendo os caminhos (arquivo com o mesmo nome é substituído).
+   Arquivos NOVOS: data/ListenTime.kt, data/ListenStats.kt, player/ListenMeter.kt,
+   ui/ShareSong.kt, ui/PlaylistPicker.kt, ui/StatsPage.kt
+   Também mudaram: strings.xml (6 idiomas) e res/xml/file_paths.xml.
+
+2) Ainda falta APAGAR a pasta "src" na raiz do repositório (ao lado de "app"):
+   abra a pasta no GitHub, toque nos três pontinhos e em "Delete directory".

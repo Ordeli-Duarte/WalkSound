@@ -196,18 +196,12 @@ internal fun PlaylistPickerDialog(
     onPick: (com.ordeliduarte.walksound.data.Playlist) -> Unit,
     onDismiss: () -> Unit
 ) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.chat_share_playlist)) },
-        text = {
-            LazyColumn(Modifier.heightIn(max = dialogMaxHeight())) {
-                items(vm.playlists.filter { it.tracks.isNotEmpty() }, key = { it.id }) { playlist ->
-                    PickRow(playlist.name, songsCountText(playlist.tracks.size), null) { onPick(playlist) }
-                }
-            }
-        },
-        confirmButton = {},
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } }
+    PlaylistPickerScreen(
+        vm = vm,
+        title = stringResource(R.string.chat_share_playlist),
+        playlists = vm.playlists.filter { it.tracks.isNotEmpty() },
+        onPick = onPick,
+        onDismiss = onDismiss
     )
 }
 

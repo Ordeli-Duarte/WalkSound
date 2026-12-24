@@ -10,6 +10,7 @@ import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
+import android.provider.Settings
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
@@ -47,17 +48,13 @@ class ChatKeepAliveService : Service() {
     }
 
     private fun ongoing(): android.app.Notification {
-        if (Build.VERSION.SDK_INT >= 26) {
-            getSystemService(NotificationManager::class.java).createNotificationChannel(
-                NotificationChannel(CHANNEL, getString(R.string.keep_title), NotificationManager.IMPORTANCE_MIN)
-            )
-        }
+        ensureChannel(this)
         val open = packageManager.getLaunchIntentForPackage(packageName)
         return NotificationCompat.Builder(this, CHANNEL)
             .setSmallIcon(android.R.drawable.stat_notify_chat)
             .setContentTitle(getString(R.string.keep_text))
             .setContentIntent(PendingIntent.getActivity(this, 0, open, PendingIntent.FLAG_IMMUTABLE))
-            .setOngoing(true)
+            .setOngoing(false)
             .setPriority(NotificationCompat.PRIORITY_MIN)
             .build()
     }
@@ -118,6 +115,26 @@ class ChatKeepAliveService : Service() {
                 ContextCompat.startForegroundService(context, Intent(context, ChatKeepAliveService::class.java))
             } catch (e: Exception) {
                 // o Android pode negar quando o app não está na tela
+            }
+        }
+
+        private fun ensureChannel(context: Context) {
+            context.getSystemService(NotificationManager::class.java).createNotificationChannel(
+                NotificationChannel(CHANNEL, context.getString(R.string.keep_title), NotificationManager.IMPORTANCE_MIN)
+            )
+        }
+
+        /** Abre os ajustes do canal da notificação fixa, onde o usuário pode desligá-la de vez. */
+        fun openNotificationSettings(context: Context) {
+            ensureChannel(context)
+            val intent = Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+                .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                .putExtra(Settings.EXTRA_CHANNEL_ID, CHANNEL)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            try {
+                context.startActivity(intent)
+            } catch (e: Exception) {
+                // sem tela de ajustes neste aparelho
             }
         }
 

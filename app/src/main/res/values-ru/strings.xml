@@ -458,4 +458,22 @@
     <string name="err_audio_download">Не удалось скачать аудио</string>
     <string name="err_no_audio">Для этой песни нет доступного аудио</string>
     <string name="err_missing_link">Отсутствует ссылка на песню</string>
+    <string name="menu_share_song">Поделиться песней</string>
+    <string name="share_preparing">Подготовка песни…</string>
+    <string name="share_failed">Не удалось поделиться песней</string>
+    <string name="lyrics_menu">Текст песни</string>
+    <string name="lyrics_copy">Копировать текст</string>
+    <string name="lyrics_copied">Текст скопирован</string>
+    <string name="save_lyrics_txt">Сохранить текст в TXT</string>
+    <string name="keep_hide">Скрыть уведомление</string>
+    <string name="emoji_any_title">Любой эмодзи</string>
+    <string name="emoji_any_hint">Выберите на клавиатуре эмодзи</string>
+    <string name="picker_empty">Пока нет плейлистов с песнями</string>
+    <string name="stats_title">Статистика прослушивания</string>
+    <string name="stats_month">Этот месяц</string>
+    <string name="stats_year">Этот год</string>
+    <string name="stats_all">За всё время</string>
+    <string name="stats_total">Время прослушивания</string>
+    <string name="stats_last_days">Последние 14 дней</string>
+    <string name="stats_note">Время считается точно, до секунды.</string>
 </resources>

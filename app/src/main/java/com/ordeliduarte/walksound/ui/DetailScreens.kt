@@ -95,6 +95,7 @@ private fun DetailTopBar(onBack: () -> Unit, trailing: @Composable RowScope.() -
 private fun HeaderActions(
     vm: PlayerViewModel,
     tracks: List<Track>,
+    playlistId: String? = null,
     extra: @Composable RowScope.() -> Unit = {}
 ) {
     Row(
@@ -103,13 +104,13 @@ private fun HeaderActions(
         verticalAlignment = Alignment.CenterVertically
     ) {
         FilledIconButton(
-            onClick = { vm.playTracks(tracks, 0) },
+            onClick = { vm.playTracks(tracks, 0, playlistId) },
             enabled = tracks.isNotEmpty(),
             modifier = Modifier.size(56.dp)
         ) {
             Icon(Icons.Default.PlayArrow, contentDescription = stringResource(R.string.playlist_play), modifier = Modifier.size(32.dp))
         }
-        FilledTonalIconButton(onClick = { vm.playTracks(tracks.shuffled(), 0) }, enabled = tracks.isNotEmpty()) {
+        FilledTonalIconButton(onClick = { vm.playTracks(tracks.shuffled(), 0, playlistId) }, enabled = tracks.isNotEmpty()) {
             Icon(Icons.Default.Shuffle, contentDescription = stringResource(R.string.player_shuffle))
         }
         FilledTonalIconButton(onClick = { vm.downloadAll(tracks) }, enabled = tracks.isNotEmpty()) {
@@ -228,7 +229,7 @@ fun PlaylistPage(vm: PlayerViewModel, chat: ChatViewModel, id: String, onBack: (
                 }
             }
             item {
-                HeaderActions(vm, shown) {
+                HeaderActions(vm, shown, playlistId = id) {
                     FilledTonalIconButton(onClick = { adding = true }) {
                         Icon(Icons.Default.Add, contentDescription = stringResource(R.string.playlist_add_songs))
                     }
@@ -275,7 +276,7 @@ fun PlaylistPage(vm: PlayerViewModel, chat: ChatViewModel, id: String, onBack: (
                         vm, track, onAddToPlaylist = { addTarget = it },
                         extra = listOf(RowAction(removeLabel) { vm.removeFromPlaylist(id, track.url) })
                     ),
-                    onClick = { vm.playTracks(shown, index) },
+                    onClick = { vm.playTracks(shown, index, id) },
                     modifier = draggedModifier(reorder, track.url),
                     playing = track.url == vm.currentId,
                     note = adderNote(chat, playlist, track),

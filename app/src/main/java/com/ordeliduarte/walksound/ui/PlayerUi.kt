@@ -26,6 +26,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.delay
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -173,9 +178,11 @@ fun FullPlayer(vm: PlayerViewModel, onClose: () -> Unit, onOpenArtist: (String) 
     val context = LocalContext.current
     val asciiCols = remember { AsciiPrefs.load(context) }
     var moreMenu by remember { mutableStateOf(false) }
-    var coverSub by remember { mutableStateOf(false) }
+    var menuPage by remember { mutableIntStateOf(0) }
     var editing by remember { mutableStateOf(false) }
     val saver = rememberPlayerSaver()
+    val shareScope = rememberCoroutineScope()
+    val clipboard = LocalClipboardManager.current
     var addTarget by remember { mutableStateOf<Track?>(null) }
     var dragging by remember { mutableStateOf(false) }
     var dragValue by remember { mutableFloatStateOf(0f) }
@@ -215,51 +222,91 @@ fun FullPlayer(vm: PlayerViewModel, onClose: () -> Unit, onOpenArtist: (String) 
                     Icon(Icons.Default.KeyboardArrowDown, contentDescription = stringResource(R.string.player_close))
                 }
                 Spacer(Modifier.weight(1f))
+                IconButton(onClick = { shareSong(context, shareScope, vm.currentTrack()) }) {
+                    Icon(Icons.Default.Share, contentDescription = stringResource(R.string.menu_share_song))
+                }
                 Box {
                     IconButton(onClick = { moreMenu = true }) {
                         Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.player_more))
                     }
                     DropdownMenu(
                         expanded = moreMenu,
-                        onDismissRequest = { moreMenu = false; coverSub = false }
+                        onDismissRequest = { moreMenu = false; menuPage = 0 }
                     ) {
-                        if (!coverSub) {
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.edit_song)) },
-                                onClick = { moreMenu = false; editing = true }
-                            )
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.cover_menu)) },
-                                trailingIcon = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null) },
-                                onClick = { coverSub = true }
-                            )
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.save_lyrics_image)) },
-                                onClick = {
-                                    moreMenu = false
-                                    if (!saver.saveLyricsImage(context, vm)) {
-                                        Toast.makeText(context, R.string.lyrics_none, Toast.LENGTH_SHORT).show()
-                                    }
-                                }
-                            )
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.save_song)) },
-                                onClick = { moreMenu = false; saver.saveSong(context, vm) }
-                            )
-                        } else {
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.menu_back)) },
-                                leadingIcon = { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null) },
-                                onClick = { coverSub = false }
-                            )
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.save_cover)) },
-                                onClick = { moreMenu = false; coverSub = false; saver.saveCover(context, vm) }
-                            )
-                            AsciiPrefs.options.filter { it > 0 }.forEach { cols ->
+                        when (menuPage) {
+                            0 -> {
                                 DropdownMenuItem(
-                                    text = { Text(stringResource(R.string.save_cover_ascii, cols)) },
-                                    onClick = { moreMenu = false; coverSub = false; saver.saveAscii(context, vm, cols) }
+                                    text = { Text(stringResource(R.string.edit_song)) },
+                                    onClick = { moreMenu = false; editing = true }
+                                )
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.cover_menu)) },
+                                    trailingIcon = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null) },
+                                    onClick = { menuPage = 1 }
+                                )
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.lyrics_menu)) },
+                                    trailingIcon = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null) },
+                                    onClick = { menuPage = 2 }
+                                )
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.save_song)) },
+                                    onClick = { moreMenu = false; saver.saveSong(context, vm) }
+                                )
+                            }
+                            1 -> {
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.menu_back)) },
+                                    leadingIcon = { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null) },
+                                    onClick = { menuPage = 0 }
+                                )
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.save_cover)) },
+                                    onClick = { moreMenu = false; menuPage = 0; saver.saveCover(context, vm) }
+                                )
+                                AsciiPrefs.options.filter { it > 0 }.forEach { cols ->
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.save_cover_ascii, cols)) },
+                                        onClick = { moreMenu = false; menuPage = 0; saver.saveAscii(context, vm, cols) }
+                                    )
+                                }
+                            }
+                            else -> {
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.menu_back)) },
+                                    leadingIcon = { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null) },
+                                    onClick = { menuPage = 0 }
+                                )
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.lyrics_copy)) },
+                                    onClick = {
+                                        moreMenu = false; menuPage = 0
+                                        val text = lyricsText(vm)
+                                        if (text == null) {
+                                            Toast.makeText(context, R.string.lyrics_none, Toast.LENGTH_SHORT).show()
+                                        } else {
+                                            clipboard.setText(AnnotatedString(text))
+                                            Toast.makeText(context, R.string.lyrics_copied, Toast.LENGTH_SHORT).show()
+                                        }
+                                    }
+                                )
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.save_lyrics_txt)) },
+                                    onClick = {
+                                        moreMenu = false; menuPage = 0
+                                        if (!saver.saveLyricsText(context, vm)) {
+                                            Toast.makeText(context, R.string.lyrics_none, Toast.LENGTH_SHORT).show()
+                                        }
+                                    }
+                                )
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.save_lyrics_image)) },
+                                    onClick = {
+                                        moreMenu = false; menuPage = 0
+                                        if (!saver.saveLyricsImage(context, vm)) {
+                                            Toast.makeText(context, R.string.lyrics_none, Toast.LENGTH_SHORT).show()
+                                        }
+                                    }
                                 )
                             }
                         }

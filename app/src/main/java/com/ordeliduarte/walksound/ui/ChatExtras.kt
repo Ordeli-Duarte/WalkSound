@@ -1,5 +1,8 @@
 package com.ordeliduarte.walksound.ui
 
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.unit.sp
 import android.Manifest
 import android.content.pm.PackageManager
@@ -363,7 +366,7 @@ internal val MORE_EMOJIS = listOf(
 /** Emojis rápidos como no WhatsApp; o "+" abre mais opções. Tocar no seu emoji tira a reação. */
 @Composable
 internal fun EmojiPicker(selected: String?, onPick: (String) -> Unit) {
-    var more by remember { mutableStateOf(false) }
+    var typing by remember { mutableStateOf(false) }
     @Composable
     fun Emoji(emoji: String) {
         Text(
@@ -379,17 +382,71 @@ internal fun EmojiPicker(selected: String?, onPick: (String) -> Unit) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
         QUICK_EMOJIS.forEach { Emoji(it) }
         Text(
-            if (more) "−" else "+",
+            "+",
             fontSize = 24.sp,
             color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.clip(CircleShape).clickable { more = !more }.padding(horizontal = 10.dp, vertical = 4.dp)
+            modifier = Modifier.clip(CircleShape).clickable { typing = true }.padding(horizontal = 10.dp, vertical = 4.dp)
         )
     }
-    if (more) {
-        MORE_EMOJIS.chunked(6).forEach { row ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) { row.forEach { Emoji(it) } }
-        }
+    if (typing) {
+        AnyEmojiDialog(onPick = { typing = false; onPick(it) }, onDismiss = { typing = false })
     }
+}
+
+/** Abre o teclado: o primeiro emoji digitado vira a reação. Embaixo, mais alguns atalhos. */
+@Composable
+private fun AnyEmojiDialog(onPick: (String) -> Unit, onDismiss: () -> Unit) {
+    var text by remember { mutableStateOf("") }
+    val focus = remember { FocusRequester() }
+    val keyboard = LocalSoftwareKeyboardController.current
+    LaunchedEffect(Unit) {
+        focus.requestFocus()
+        keyboard?.show()
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.emoji_any_title)) },
+        text = {
+            Column {
+                OutlinedTextField(
+                    value = text,
+                    onValueChange = { value ->
+                        val first = firstEmoji(value)
+                        if (first != null) onPick(first) else text = ""
+                    },
+                    placeholder = { Text(stringResource(R.string.emoji_any_hint)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth().focusRequester(focus)
+                )
+                Spacer(Modifier.height(8.dp))
+                MORE_EMOJIS.chunked(6).forEach { row ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        row.forEach { emoji ->
+                            Text(
+                                emoji,
+                                fontSize = 26.sp,
+                                modifier = Modifier.clip(CircleShape).clickable { onPick(emoji) }.padding(6.dp)
+                            )
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {},
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } }
+    )
+}
+
+/** O primeiro emoji (com tom de pele, bandeira etc.) do texto, ou null se não houver. */
+private fun firstEmoji(text: String): String? {
+    if (text.isEmpty()) return null
+    val breaker = java.text.BreakIterator.getCharacterInstance()
+    breaker.setText(text)
+    val end = breaker.next()
+    if (end == java.text.BreakIterator.DONE || end <= 0) return null
+    val cluster = text.substring(0, end)
+    val type = Character.getType(cluster.codePointAt(0))
+    return if (type == Character.OTHER_SYMBOL.toInt()) cluster else null
 }
 
 /** As reações aparecem coladas embaixo da mensagem, com o número quando há mais de uma pessoa. */

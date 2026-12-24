@@ -457,4 +457,22 @@ Tap to go forward.</string>
     <string name="err_audio_download">Couldn’t download the audio</string>
     <string name="err_no_audio">No audio available for this song</string>
     <string name="err_missing_link">The song link is missing</string>
+    <string name="menu_share_song">Share song</string>
+    <string name="share_preparing">Preparing the song…</string>
+    <string name="share_failed">Couldn’t share the song</string>
+    <string name="lyrics_menu">Lyrics</string>
+    <string name="lyrics_copy">Copy lyrics</string>
+    <string name="lyrics_copied">Lyrics copied</string>
+    <string name="save_lyrics_txt">Save lyrics as TXT</string>
+    <string name="keep_hide">Hide notification</string>
+    <string name="emoji_any_title">Any emoji</string>
+    <string name="emoji_any_hint">Pick one on your emoji keyboard</string>
+    <string name="picker_empty">No playlists with songs yet</string>
+    <string name="stats_title">Listening stats</string>
+    <string name="stats_month">This month</string>
+    <string name="stats_year">This year</string>
+    <string name="stats_all">All time</string>
+    <string name="stats_total">Time listened</string>
+    <string name="stats_last_days">Last 14 days</string>
+    <string name="stats_note">Time counts exactly what you listened to, down to the second.</string>
 </resources>
