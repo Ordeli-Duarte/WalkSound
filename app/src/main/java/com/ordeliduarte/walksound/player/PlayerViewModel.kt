@@ -176,9 +176,9 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
     var durationMs by mutableLongStateOf(0L)
         private set
     var playbackError by mutableStateOf<String?>(null)
+        private set
     /** Playlist da biblioteca que está tocando agora (null se a fila veio de outro lugar). */
     var playingPlaylistId by mutableStateOf<String?>(null)
-        private set
         private set
 
     // ---- Fila ----
