@@ -474,4 +474,10 @@ Tippe zum Weiterblättern.</string>
     <string name="stats_total">Hörzeit</string>
     <string name="stats_last_days">Letzte 14 Tage</string>
     <string name="stats_note">Die Zeit zählt genau das, was du gehört hast, bis auf die Sekunde.</string>
+    <string name="status_pending">Wartet auf Versand</string>
+    <string name="status_sent">Gesendet</string>
+    <string name="status_delivered">Zugestellt</string>
+    <string name="status_seen">Gesehen</string>
+    <plurals name="seen_days"><item quantity="one">Vor %1$d Tag gesehen</item><item quantity="other">Vor %1$d Tagen gesehen</item></plurals>
+    <plurals name="seen_days_hours"><item quantity="one">Vor %1$d Tag und %2$d Std. gesehen</item><item quantity="other">Vor %1$d Tagen und %2$d Std. gesehen</item></plurals>
 </resources>

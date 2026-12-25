@@ -58,7 +58,7 @@ object ChatArchive {
         val cleared = prefs(context).getLong("cleared:$chatId", 0L)
         server.forEach { raw ->
             val old = map[raw.id]
-            if (raw.tsMs > cleared && (old == null || (old.meta.isEmpty() && old.tsMs != raw.tsMs))) {
+            if (raw.tsMs > cleared && (old == null || (old.meta.isEmpty() && (old.tsMs != raw.tsMs || old.pending != raw.pending)))) {
                 map[raw.id] = raw
                 write(context, chatId, raw)
             }

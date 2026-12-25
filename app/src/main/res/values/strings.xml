@@ -475,4 +475,10 @@ Tap to go forward.</string>
     <string name="stats_total">Time listened</string>
     <string name="stats_last_days">Last 14 days</string>
     <string name="stats_note">Time counts exactly what you listened to, down to the second.</string>
+    <string name="status_pending">Waiting to send</string>
+    <string name="status_sent">Sent</string>
+    <string name="status_delivered">Delivered</string>
+    <string name="status_seen">Seen</string>
+    <plurals name="seen_days"><item quantity="one">Seen %1$d day ago</item><item quantity="other">Seen %1$d days ago</item></plurals>
+    <plurals name="seen_days_hours"><item quantity="one">Seen %1$d day and %2$d h ago</item><item quantity="other">Seen %1$d days and %2$d h ago</item></plurals>
 </resources>

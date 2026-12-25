@@ -194,25 +194,28 @@ internal fun searchText(content: Content?): String = when (content) {
     else -> ""
 }
 
+/** "Visto há 1 dia e 3 h": passa de horas para dias depois de 24 h e se atualiza sozinho. */
 @Composable
-internal fun SeenLabel(at: Long) {
+internal fun seenAgoText(at: Long): String {
     val now by produceState(System.currentTimeMillis(), at) {
         while (true) {
             value = System.currentTimeMillis()
             delay(30_000)
         }
     }
+    val resources = androidx.compose.ui.platform.LocalContext.current.resources
     val minutes = ((now - at) / 60_000).coerceAtLeast(0).toInt()
-    Text(
-        when {
-            minutes < 1 -> stringResource(R.string.seen_now)
-            minutes < 60 -> stringResource(R.string.seen_minutes, minutes)
-            else -> stringResource(R.string.seen_hours, minutes / 60)
-        },
-        style = MaterialTheme.typography.labelSmall,
-        textAlign = TextAlign.End,
-        modifier = Modifier.fillMaxWidth().padding(top = 2.dp)
-    )
+    return when {
+        minutes < 1 -> stringResource(R.string.seen_now)
+        minutes < 60 -> stringResource(R.string.seen_minutes, minutes)
+        minutes < 24 * 60 -> stringResource(R.string.seen_hours, minutes / 60)
+        else -> {
+            val days = minutes / (24 * 60)
+            val hours = (minutes / 60) % 24
+            if (hours == 0) resources.getQuantityString(R.plurals.seen_days, days, days)
+            else resources.getQuantityString(R.plurals.seen_days_hours, days, days, hours)
+        }
+    }
 }
 
 /** Foto na conversa, sem moldura. Toque abre em tela cheia; segurar mostra as opções. */

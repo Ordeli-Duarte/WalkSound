@@ -29,7 +29,9 @@ class RawMessage(
     val box: Map<String, String>,
     val expireMs: Long,
     /** Só no histórico local: descrição de um arquivo já montado no aparelho. */
-    val meta: String = ""
+    val meta: String = "",
+    /** Minha mensagem que ainda não chegou ao servidor (sem internet, por exemplo). */
+    val pending: Boolean = false
 )
 
 /** O que uma mensagem pode conter (depois de aberta). */
@@ -44,6 +46,8 @@ sealed interface Content {
     data class Timer(val seconds: Long) : Content
     /** Visto: li tudo até este horário. */
     data class Read(val upTo: Long) : Content
+    /** Recebido: as mensagens até este horário já chegaram neste aparelho. */
+    data class Delivered(val upTo: Long) : Content
     /** Apagar para todos: some também do histórico do outro aparelho. */
     data class Delete(val ids: List<String>, val fileId: String) : Content
     /** Reação com emoji a uma mensagem; emoji vazio remove a reação. */
@@ -73,8 +77,12 @@ data class UiMessage(
     /** Arquivo completo, já guardado no aparelho. */
     val file: java.io.File? = null,
     /** Reações: quem reagiu (ID) -> emoji. */
-    val reactions: Map<String, String> = emptyMap()
+    val reactions: Map<String, String> = emptyMap(),
+    /** Só nas minhas mensagens: esperando, enviada, recebida ou vista. */
+    val status: MessageStatus? = null
 )
+
+enum class MessageStatus { Pending, Sent, Delivered, Seen }
 
 object ChatCodec {
 
@@ -105,6 +113,7 @@ object ChatCodec {
             is Content.Reaction -> o.put("t", "react").put("m", content.targetId).put("e", content.emoji)
             is Content.Delete -> o.put("t", "del").put("ids", org.json.JSONArray(content.ids)).put("f", content.fileId)
             is Content.Read -> o.put("t", "read").put("u", content.upTo)
+            is Content.Delivered -> o.put("t", "delivered").put("u", content.upTo)
             is Content.FilePart -> o.put("t", "file").put("id", content.fileId).put("n", content.name)
                 .put("m", content.mime).put("i", content.index).put("c", content.total).put("d", content.data)
             is Content.Timer -> o.put("t", "timer").put("s", content.seconds)
@@ -131,6 +140,7 @@ object ChatCodec {
                 Content.Delete(List(a.length()) { a.getString(it) }, o.optString("f", ""))
             }
             "read" -> Content.Read(o.getLong("u"))
+            "delivered" -> Content.Delivered(o.getLong("u"))
             "file" -> Content.FilePart(
                 o.getString("id"), o.getString("n").take(80), o.getString("m"),
                 o.getInt("i"), o.getInt("c"), o.getString("d")

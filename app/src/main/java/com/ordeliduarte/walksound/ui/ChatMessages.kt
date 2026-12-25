@@ -1,5 +1,14 @@
 package com.ordeliduarte.walksound.ui
 
+import com.ordeliduarte.walksound.chat.MessageStatus
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material.icons.filled.HourglassBottom
+import androidx.compose.material.icons.filled.DoneAll
+import androidx.compose.material.icons.filled.Done
+import androidx.compose.foundation.Canvas
 import androidx.compose.ui.unit.sp
 import android.Manifest
 import android.content.pm.PackageManager
@@ -162,7 +171,7 @@ internal fun MessageItem(message: UiMessage, vm: PlayerViewModel, onLongPress: (
         }
         is Content.Background -> SystemLine(stringResource(R.string.chat_bg_changed))
         // Não aparecem na conversa (o ViewModel já filtra)
-        is Content.Profile, is Content.Wallpaper, is Content.Read, is Content.Delete, is Content.Reaction, is Content.FilePart -> Unit
+        is Content.Profile, is Content.Wallpaper, is Content.Read, is Content.Delivered, is Content.Delete, is Content.Reaction, is Content.FilePart -> Unit
         is Content.Timer -> SystemLine(
             if (content.seconds > 0) stringResource(R.string.chat_temporary_on, timerLabel(content.seconds))
             else stringResource(R.string.chat_temporary_off)
@@ -184,15 +193,54 @@ internal fun Bubble(message: UiMessage, onLongPress: () -> Unit, content: @Compo
         ) {
             Column(Modifier.padding(12.dp)) {
                 content()
-                if (message.temporary) {
-                    Icon(
-                        Icons.Default.Schedule,
-                        contentDescription = stringResource(R.string.chat_temporary),
-                        modifier = Modifier.align(Alignment.End).size(12.dp)
-                    )
+                val status = if (fromMe) message.status else null
+                if (message.temporary || status != null) {
+                    Row(Modifier.align(Alignment.End).padding(top = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                        if (message.temporary) {
+                            Icon(
+                                Icons.Default.HourglassBottom,
+                                contentDescription = stringResource(R.string.chat_temporary),
+                                modifier = Modifier.size(12.dp)
+                            )
+                        }
+                        if (message.temporary && status != null) Spacer(Modifier.width(6.dp))
+                        if (status != null) StatusTicks(status)
+                    }
                 }
             }
         }
+    }
+}
+
+/** Como no WhatsApp: relógio (esperando), um tracinho (enviada), dois (recebida) e dois azuis (vista). */
+@Composable
+internal fun StatusTicks(status: MessageStatus, modifier: Modifier = Modifier) {
+    val base = LocalContentColor.current.copy(alpha = 0.6f)
+    val label = stringResource(
+        when (status) {
+            MessageStatus.Pending -> R.string.status_pending
+            MessageStatus.Sent -> R.string.status_sent
+            MessageStatus.Delivered -> R.string.status_delivered
+            MessageStatus.Seen -> R.string.status_seen
+        }
+    )
+    when (status) {
+        MessageStatus.Pending -> ClockIcon(base, modifier)
+        MessageStatus.Sent -> Icon(Icons.Default.Done, contentDescription = label, tint = base, modifier = modifier.size(15.dp))
+        MessageStatus.Delivered -> Icon(Icons.Default.DoneAll, contentDescription = label, tint = base, modifier = modifier.size(15.dp))
+        MessageStatus.Seen -> Icon(Icons.Default.DoneAll, contentDescription = label, tint = Color(0xFF34B7F1), modifier = modifier.size(15.dp))
+    }
+}
+
+/** Reloginho redondo e simples: um círculo com os dois ponteiros. */
+@Composable
+private fun ClockIcon(color: Color, modifier: Modifier = Modifier) {
+    Canvas(modifier.size(12.dp)) {
+        val stroke = 1.4.dp.toPx()
+        drawCircle(color, radius = size.minDimension / 2 - stroke / 2, style = Stroke(stroke))
+        val c = center
+        drawLine(color, c, Offset(c.x, c.y - size.height * 0.28f), stroke, StrokeCap.Round)
+        drawLine(color, c, Offset(c.x + size.width * 0.22f, c.y), stroke, StrokeCap.Round)
     }
 }
 

@@ -12,6 +12,7 @@ import com.google.firebase.firestore.DocumentSnapshot.ServerTimestampBehavior
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
+import com.google.firebase.firestore.MetadataChanges
 import kotlinx.coroutines.tasks.await
 import org.json.JSONArray
 import org.json.JSONObject
@@ -284,7 +285,7 @@ object ChatRepository {
     fun listenMessages(chatId: String, onChange: (List<RawMessage>) -> Unit): ListenerRegistration =
         db().collection("chats").document(chatId).collection("messages")
             .orderBy("ts")
-            .addSnapshotListener { snap, _ ->
+            .addSnapshotListener(MetadataChanges.INCLUDE) { snap, _ ->
                 if (snap != null) {
                     onChange(snap.documents.mapNotNull { toRaw(it) })
                 }
@@ -297,7 +298,7 @@ object ChatRepository {
             ?.toMap() ?: return null
         val ts = doc.getTimestamp("ts", ServerTimestampBehavior.ESTIMATE)?.toDate()?.time ?: System.currentTimeMillis()
         val expire = doc.getTimestamp("expireAt")?.toDate()?.time ?: (ts + DEFAULT_TTL_MS)
-        return RawMessage(doc.id, from, ts, box, expire)
+        return RawMessage(doc.id, from, ts, box, expire, pending = doc.metadata.hasPendingWrites())
     }
 
     // ---------------- Mensagens ----------------

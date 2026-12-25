@@ -475,4 +475,10 @@ Toca para avanzar.</string>
     <string name="stats_total">Tiempo escuchado</string>
     <string name="stats_last_days">Últimos 14 días</string>
     <string name="stats_note">El tiempo cuenta exactamente lo que escuchaste, hasta los segundos.</string>
+    <string name="status_pending">Esperando para enviar</string>
+    <string name="status_sent">Enviado</string>
+    <string name="status_delivered">Recibido</string>
+    <string name="status_seen">Visto</string>
+    <plurals name="seen_days"><item quantity="one">Visto hace %1$d día</item><item quantity="many">Visto hace %1$d días</item><item quantity="other">Visto hace %1$d días</item></plurals>
+    <plurals name="seen_days_hours"><item quantity="one">Visto hace %1$d día y %2$d h</item><item quantity="many">Visto hace %1$d días y %2$d h</item><item quantity="other">Visto hace %1$d días y %2$d h</item></plurals>
 </resources>

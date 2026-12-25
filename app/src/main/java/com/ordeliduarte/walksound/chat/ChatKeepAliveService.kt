@@ -77,6 +77,7 @@ class ChatKeepAliveService : Service() {
                         watchers[chat.chatId] = ChatRepository.listenMessages(chat.chatId) { raws ->
                             ChatArchive.merge(applicationContext, chat.chatId, raws)
                             ChatAlerts.check(applicationContext, chat, me, raws, cache)
+                            ChatReceipts.delivered(applicationContext, scope, chat, me, raws, cache)
                         }
                     }
                 }

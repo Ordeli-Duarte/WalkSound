@@ -275,6 +275,12 @@ fun ChatScreen(chat: ChatViewModel, vm: PlayerViewModel, summary: ChatSummary, o
                 ) {
                 if (content is Content.FilePart && picture != null && content.mime.startsWith("image/")) {
                     PictureMessage(message, picture, onOpen = { viewing = message }) { selected = message }
+                    val pictureStatus = if (message.fromMe) message.status else null
+                    if (pictureStatus != null) {
+                        Row(Modifier.fillMaxWidth().padding(top = 2.dp), horizontalArrangement = Arrangement.End) {
+                            StatusTicks(pictureStatus)
+                        }
+                    }
                 } else if (content is Content.FilePart) {
                     Bubble(message, { selected = message }) {
                         FileCard(chat, vm, message, content) { save(message) }
@@ -285,10 +291,6 @@ fun ChatScreen(chat: ChatViewModel, vm: PlayerViewModel, summary: ChatSummary, o
                 }
                 if (message.reactions.isNotEmpty()) {
                     ReactionChips(message, chat.myId.orEmpty()) { chat.react(message, it) }
-                }
-                val read = chat.friendRead
-                if (read != null && message.id == chat.messages.lastOrNull { it.fromMe && it.tsMs <= read.first }?.id) {
-                    SeenLabel(read.second)
                 }
             }
         }

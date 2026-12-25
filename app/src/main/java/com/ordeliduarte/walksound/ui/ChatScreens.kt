@@ -404,6 +404,18 @@ internal fun ChatList(chat: ChatViewModel, vm: PlayerViewModel, onOpenChat: (Cha
                             overflow = TextOverflow.Ellipsis,
                             color = MaterialTheme.colorScheme.primary
                         )
+                    } else if (!item.isPending) {
+                        // Como no Instagram: quando o amigo foi visto pela última vez
+                        val activeAt = chat.lastActiveOf(item.chatId)
+                        if (activeAt > 0L) {
+                            Text(
+                                seenAgoText(activeAt),
+                                style = MaterialTheme.typography.bodySmall,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                            )
+                        }
                     }
                 }
                 val count = chat.unread[item.chatId] ?: 0

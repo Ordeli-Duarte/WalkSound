@@ -476,4 +476,10 @@
     <string name="stats_total">Время прослушивания</string>
     <string name="stats_last_days">Последние 14 дней</string>
     <string name="stats_note">Время считается точно, до секунды.</string>
+    <string name="status_pending">Ожидает отправки</string>
+    <string name="status_sent">Отправлено</string>
+    <string name="status_delivered">Доставлено</string>
+    <string name="status_seen">Просмотрено</string>
+    <plurals name="seen_days"><item quantity="one">Просмотрено %1$d день назад</item><item quantity="few">Просмотрено %1$d дня назад</item><item quantity="many">Просмотрено %1$d дней назад</item><item quantity="other">Просмотрено %1$d дня назад</item></plurals>
+    <plurals name="seen_days_hours"><item quantity="one">Просмотрено %1$d день и %2$d ч назад</item><item quantity="few">Просмотрено %1$d дня и %2$d ч назад</item><item quantity="many">Просмотрено %1$d дней и %2$d ч назад</item><item quantity="other">Просмотрено %1$d дня и %2$d ч назад</item></plurals>
 </resources>

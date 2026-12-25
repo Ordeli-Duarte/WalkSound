@@ -79,6 +79,18 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
     /** Visto do amigo: (li até, quando leu). */
     var friendRead by mutableStateOf<Pair<Long, Long>?>(null)
         private set
+    /** Última vez que cada amigo deu sinal (mensagem, recebido ou visto), por conversa. */
+    private var lastActive by mutableStateOf<Map<String, Long>>(emptyMap())
+
+    fun lastActiveOf(chatId: String): Long = lastActive[chatId] ?: local.getLong("act:$chatId", 0L)
+
+    private fun noteActivity(chatId: String, me: String, raws: List<RawMessage>) {
+        val latest = raws.filter { it.from != me }.maxOfOrNull { it.tsMs } ?: return
+        if (latest > lastActiveOf(chatId)) {
+            lastActive = lastActive + (chatId to latest)
+            local.edit().putLong("act:$chatId", latest).apply()
+        }
+    }
     var sendingFile by mutableStateOf(false)
         private set
     private var fileParts by mutableStateOf<Map<String, List<Pair<String, Content.FilePart>>>>(emptyMap())
@@ -118,6 +130,8 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
                 if (viewing) raws.lastOrNull()?.let { ChatAlerts.markRead(app, chat.chatId, it.tsMs) }
                 ChatArchive.merge(app, chat.chatId, raws)
                 unread = unread + (chat.chatId to ChatAlerts.check(app, chat, me, raws, watchCache))
+                noteActivity(chat.chatId, me, raws)
+                ChatReceipts.delivered(app, viewModelScope, chat, me, raws, watchCache)
             }
         }
     }
@@ -342,6 +356,7 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
         var timer: Long? = null
         var profile: Pair<String, Content.Profile>? = null
         var read: Pair<Long, Long>? = null
+        var deliveredMax = 0L
         var latestIncoming = 0L
         val parts = HashMap<String, MutableList<Pair<String, Content.FilePart>>>()
         val contents = alive.associate { raw ->
@@ -379,13 +394,14 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
                 changed = true
             }
             if (content is Content.Read && !fromMe && content.upTo >= (read?.first ?: 0L)) read = content.upTo to raw.tsMs
+            if (content is Content.Delivered && !fromMe && content.upTo > deliveredMax) deliveredMax = content.upTo
             if (content is Content.FilePart) parts.getOrPut(raw.from + content.fileId) { ArrayList() }.add(raw.id to content)
             if (!fromMe && ChatAlerts.isMessage(content)) latestIncoming = raw.tsMs
             // A escolha mais recente vale para os dois
             if (content is Content.Timer) timer = content.seconds
             if (content is Content.Profile && !fromMe) profile = raw.id to content
             // Perfil e foto de fundo não aparecem como mensagens
-            if (raw.id in hidden || content is Content.Profile || content is Content.Wallpaper || content is Content.Read ||
+            if (raw.id in hidden || content is Content.Profile || content is Content.Wallpaper || content is Content.Read || content is Content.Delivered ||
                 content is Content.Delete || content is Content.Reaction ||
                 (content is Content.FilePart && content.index != 0)
             ) null
@@ -401,7 +417,21 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
             val first = group.firstOrNull { it.second.index == 0 } ?: return@mapNotNull null
             first.first to group.sortedBy { it.second.index }
         }.toMap()
-        messages = list.map { message ->
+        // Sinais das minhas mensagens: esperando, enviada, recebida ou vista
+        val readUpTo = read?.first ?: 0L
+        val deliveredUpTo = maxOf(deliveredMax, readUpTo)
+        val pendingIds = alive.filter { it.pending }.map { it.id }.toSet()
+        noteActivity(chat.chatId, me, raws)
+        messages = list.map { item ->
+            if (!item.fromMe) item else item.copy(
+                status = when {
+                    item.id in pendingIds -> MessageStatus.Pending
+                    item.tsMs <= readUpTo -> MessageStatus.Seen
+                    item.tsMs <= deliveredUpTo -> MessageStatus.Delivered
+                    else -> MessageStatus.Sent
+                }
+            )
+        }.map { message ->
             val part = message.content as? Content.FilePart ?: return@map message
             val from = if (message.fromMe) me else chat.otherId
             message.copy(file = ChatArchive.file(app, chat.chatId, from, part.fileId).takeIf { it.exists() })
